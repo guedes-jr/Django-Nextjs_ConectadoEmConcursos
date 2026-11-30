@@ -137,6 +137,7 @@ export type PublicProfile = {
   is_owner: boolean;
   avatar?: string | null;
   social_avatar?: string | null;
+  avatar_preset?: string;
   profession: string;
   target_role: string;
   state: string;
@@ -157,6 +158,7 @@ export type RankingEntry = {
   username: string;
   correct: number;
   total: number;
+  avatar_preset?: string;
 };
 
 export async function listRanking() {

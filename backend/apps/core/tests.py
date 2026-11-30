@@ -129,6 +129,18 @@ class ProfileAPITests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("study_hours_per_day", response.data)
 
+    def test_patch_saves_onboarding_and_avatar_preset(self):
+        response = self.client.patch(
+            "/api/me/",
+            {"avatar_preset": "student-gold", "onboarding_completed": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.avatar_preset, "student-gold")
+        self.assertTrue(self.user.profile.onboarding_completed)
+
 
 class AvatarUploadTests(TestCase):
     def setUp(self):

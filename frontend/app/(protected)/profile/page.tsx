@@ -7,6 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { http } from "@/lib/http";
 import { getStatistics, Statistics } from "@/lib/statistics";
 import { Switch } from "@/components/ui/switch";
+import { AVATAR_PRESETS, AvatarPreset, isAvatarPreset, type AvatarPresetId } from "@/components/profile/AvatarPreset";
 
 type StudyDiscipline =
   | "Português"
@@ -107,6 +108,7 @@ type MePayload = {
   last_name?: string | null;
   avatar?: string | null;
   social_avatar?: string | null;
+  avatar_preset?: string;
 
   phone?: string | null;
   state?: string | null;
@@ -135,6 +137,7 @@ type FormState = {
   disciplines: StudyDiscipline[];
   is_public: boolean;
   show_in_ranking: boolean;
+  avatar_preset: AvatarPresetId;
 };
 
 type HistoryItem = {
@@ -266,6 +269,7 @@ export default function ProfilePage() {
     disciplines: [],
     is_public: true,
     show_in_ranking: true,
+    avatar_preset: "student-blue",
   });
 
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -300,6 +304,7 @@ target_role: typed.target_role ?? "",
     disciplines: typed.disciplines ?? [],
     is_public: typed.is_public ?? true,
     show_in_ranking: typed.show_in_ranking ?? true,
+    avatar_preset: isAvatarPreset(typed.avatar_preset) ? typed.avatar_preset : "student-blue",
   });
   }, [me]);
 
@@ -347,6 +352,7 @@ target_role: typed.target_role ?? "",
         disciplines: form.disciplines,
         is_public: form.is_public,
         show_in_ranking: form.show_in_ranking,
+        avatar_preset: form.avatar_preset,
       };
 
       await http.patch("/api/me/", payload);
@@ -484,6 +490,8 @@ target_role: typed.target_role ?? "",
                         className="h-20 w-20 object-cover"
                         unoptimized
                       />
+                    ) : form.avatar_preset ? (
+                      <AvatarPreset id={form.avatar_preset} className="h-20 w-20 text-5xl" />
                     ) : (
                       <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                         {initials}
@@ -515,10 +523,13 @@ target_role: typed.target_role ?? "",
                   <div className="text-sm text-slate-600 dark:text-slate-400 truncate">
                     {(me as any)?.email}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-500 mt-1">
-                    Clique no ícone da câmera para alterar sua foto
-                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-500 mt-1">Clique na câmera para enviar uma foto ou escolha um avatar abaixo.</div>
                 </div>
+              </div>
+              <div className="mt-7 border-t border-slate-200 pt-5 dark:border-slate-800">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Avatar para o ranking</p>
+                <div className="mt-3 grid grid-cols-5 gap-2 sm:max-w-sm">{AVATAR_PRESETS.map((preset) => <button key={preset.id} type="button" aria-label={preset.label} aria-pressed={form.avatar_preset === preset.id} onClick={() => setForm((state) => ({ ...state, avatar_preset: preset.id }))} className={`rounded-xl p-1 transition ${form.avatar_preset === preset.id ? "bg-blue-100 ring-2 ring-blue-600 dark:bg-blue-950" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}><AvatarPreset id={preset.id} className="aspect-square w-full text-3xl" /></button>)}</div>
+                <p className="mt-2 text-xs text-slate-500">Salve o perfil para aplicar a alteração.</p>
               </div>
             </Card>
 

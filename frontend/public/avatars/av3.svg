@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg3" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#0ea5e9"/>
+    <stop offset="100%" stop-color="#06236b"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg3)" stroke="#facc15" stroke-width="3"/>
+<!-- cabelo -->
+<ellipse cx="60" cy="40" rx="21" ry="14" fill="#8b4513"/>
+<!-- rosto -->
+<ellipse cx="60" cy="60" rx="21" ry="23" fill="#f5c88e"/>
+<!-- orelhas -->
+<ellipse cx="39" cy="60" rx="5" ry="7" fill="#f5c88e"/>
+<ellipse cx="81" cy="60" rx="5" ry="7" fill="#f5c88e"/>
+<!-- mascara heroi -->
+<rect x="43" y="52" width="34" height="12" rx="6" fill="#facc15"/>
+<!-- olhos na mascara -->
+<ellipse cx="52" cy="58" rx="5.5" ry="5.5" fill="white"/>
+<ellipse cx="68" cy="58" rx="5.5" ry="5.5" fill="white"/>
+<circle cx="52" cy="58" r="3.5" fill="#1e3a8a"/>
+<circle cx="68" cy="58" r="3.5" fill="#1e3a8a"/>
+<circle cx="53" cy="56.5" r="1.2" fill="white"/>
+<circle cx="69" cy="56.5" r="1.2" fill="white"/>
+<!-- sobrancelhas sobre máscara -->
+<path d="M46,51 Q52,47 58,51" fill="none" stroke="#5a2d00" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M62,51 Q68,47 74,51" fill="none" stroke="#5a2d00" stroke-width="2.2" stroke-linecap="round"/>
+<!-- nariz -->
+<ellipse cx="60" cy="68" rx="3" ry="2" fill="#dfa060"/>
+<!-- bochechas -->
+<ellipse cx="45" cy="69" rx="6" ry="4" fill="#f9a0a0" opacity="0.35"/>
+<ellipse cx="75" cy="69" rx="6" ry="4" fill="#f9a0a0" opacity="0.35"/>
+<!-- sorriso confiante -->
+<path d="M50,74 Q60,84 70,74" fill="none" stroke="#c0603a" stroke-width="2.5" stroke-linecap="round"/>
+<!-- S de super -->
+<text x="50" y="110" font-size="18" font-weight="bold" fill="#facc15">★ S</text>
+</svg>

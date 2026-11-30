@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { getPublicProfile, type PublicProfile } from "@/lib/workspace";
+import { AvatarPreset, isAvatarPreset } from "@/components/profile/AvatarPreset";
 
 function normalizeAvatarUrl(url: string | null) {
   if (!url) return null;
@@ -107,6 +108,8 @@ export default function UserProfilePage() {
                   alt={profile.name}
                   className="h-20 w-20 shrink-0 rounded-full object-cover ring-4 ring-blue-50 dark:ring-blue-950"
                 />
+              ) : isAvatarPreset(profile.avatar_preset) ? (
+                <AvatarPreset id={profile.avatar_preset} className="h-20 w-20 shrink-0 text-5xl" />
               ) : (
                 <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-blue-100 text-2xl font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">
                   {getInitials(profile.name)}

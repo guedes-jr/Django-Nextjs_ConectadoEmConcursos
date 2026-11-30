@@ -162,7 +162,7 @@ def community_detail(request, item_id):
 @permission_classes([IsAuthenticated])
 def ranking(request):
     users = get_user_model().objects.filter(is_active=True, profile__show_in_ranking=True).annotate(total=Count("useranswer"), correct=Count("useranswer", filter=Q(useranswer__is_correct=True))).filter(total__gt=0).order_by("-correct", "-total", "id")[:50]
-    return Response([{"position": index, "username": user.get_username(), "correct": user.correct, "total": user.total} for index, user in enumerate(users, 1)])
+    return Response([{"position": index, "username": user.get_username(), "correct": user.correct, "total": user.total, "avatar_preset": user.profile.avatar_preset} for index, user in enumerate(users, 1)])
 
 
 @api_view(["GET"])
@@ -202,6 +202,7 @@ def people_detail(request, username):
         "is_owner": is_owner,
         "avatar": local_avatar_url(),
         "social_avatar": social_avatar,
+        "avatar_preset": (profile.avatar_preset if profile else "") or "",
         "profession": (profile.profession if profile else "") or "",
         "target_role": (profile.target_role if profile else "") or "",
         "state": (profile.state if profile else "") or "",

@@ -13,10 +13,10 @@ export function HeroActions({ name, todayTotal, streak }: Props) {
             <Sparkles size={14} /> Seu espaço de preparação
           </span>
           <h1 className="mt-5 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">
-            Olá, {name}. <span className="text-amber-300">Vamos avançar hoje?</span>
+            Olá, {name}!
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
-            Cada questão é uma oportunidade de aprender. Continue de onde parou e acompanhe sua evolução aqui.
+            Cada dia mais preparado para <span className="font-bold text-amber-300">conquistar seus objetivos.</span> Continue estudando e acompanhe sua evolução aqui.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/questions" className="dashboard-primary-action inline-flex min-h-12 items-center gap-2 rounded-xl px-5 font-bold">

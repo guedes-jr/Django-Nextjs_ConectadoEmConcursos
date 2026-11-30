@@ -26,6 +26,10 @@ class ProfileSerializer(serializers.Serializer):
     )
     avatar = serializers.SerializerMethodField()
     social_avatar = serializers.SerializerMethodField()
+    avatar_preset = serializers.ChoiceField(
+        choices=Profile.AVATAR_PRESET_CHOICES, allow_blank=True, required=False
+    )
+    onboarding_completed = serializers.BooleanField(required=False)
     phone = serializers.CharField(max_length=20, allow_blank=True, required=False)
     state = serializers.CharField(max_length=2, allow_blank=True, required=False)
     city = serializers.CharField(max_length=100, allow_blank=True, required=False)

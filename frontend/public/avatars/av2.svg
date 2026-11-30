@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg2" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#2563eb"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg2)" stroke="#facc15" stroke-width="3"/>
+<!-- cabelo longo escuro -->
+<ellipse cx="60" cy="42" rx="23" ry="16" fill="#2d1a00"/>
+<rect x="37" y="42" width="11" height="45" rx="5" fill="#2d1a00"/>
+<rect x="72" y="42" width="11" height="45" rx="5" fill="#2d1a00"/>
+<!-- tiara fone -->
+<path d="M37,53 Q40,33 60,33 Q80,33 83,53" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+<rect x="32" y="50" width="11" height="15" rx="4" fill="#3b82f6"/>
+<rect x="77" y="50" width="11" height="15" rx="4" fill="#3b82f6"/>
+<rect x="34" y="52" width="7" height="11" rx="3" fill="#93c5fd"/>
+<rect x="79" y="52" width="7" height="11" rx="3" fill="#93c5fd"/>
+<!-- rosto -->
+<ellipse cx="60" cy="60" rx="20" ry="23" fill="#f5c88e"/>
+<!-- orelhas -->
+<ellipse cx="40" cy="60" rx="4.5" ry="6.5" fill="#f5c88e"/>
+<ellipse cx="80" cy="60" rx="4.5" ry="6.5" fill="#f5c88e"/>
+<!-- sobrancelhas arqueadas -->
+<path d="M47,52 Q52,48 57,52" fill="none" stroke="#2d1a00" stroke-width="2" stroke-linecap="round"/>
+<path d="M63,52 Q68,48 73,52" fill="none" stroke="#2d1a00" stroke-width="2" stroke-linecap="round"/>
+<!-- olhos grandes -->
+<ellipse cx="52" cy="59" rx="6" ry="6.5" fill="white"/>
+<ellipse cx="68" cy="59" rx="6" ry="6.5" fill="white"/>
+<circle cx="53" cy="60" r="4" fill="#1e3a8a"/>
+<circle cx="69" cy="60" r="4" fill="#1e3a8a"/>
+<circle cx="54" cy="58" r="1.5" fill="white"/>
+<circle cx="70" cy="58" r="1.5" fill="white"/>
+<!-- cilios -->
+<line x1="47" y1="53" x2="45" y2="51" stroke="#2d1a00" stroke-width="1.5"/>
+<line x1="52" y1="52.5" x2="52" y2="50" stroke="#2d1a00" stroke-width="1.5"/>
+<line x1="58" y1="53" x2="60" y2="51" stroke="#2d1a00" stroke-width="1.5"/>
+<line x1="63" y1="53" x2="61" y2="51" stroke="#2d1a00" stroke-width="1.5"/>
+<line x1="68" y1="52.5" x2="68" y2="50" stroke="#2d1a00" stroke-width="1.5"/>
+<line x1="73" y1="53" x2="75" y2="51" stroke="#2d1a00" stroke-width="1.5"/>
+<!-- nariz -->
+<ellipse cx="60" cy="67" rx="2.5" ry="2" fill="#dfa060"/>
+<!-- bochechas -->
+<ellipse cx="45" cy="69" rx="7" ry="4.5" fill="#f9a0b0" opacity="0.4"/>
+<ellipse cx="75" cy="69" rx="7" ry="4.5" fill="#f9a0b0" opacity="0.4"/>
+<!-- sorriso leve -->
+<path d="M51,74 Q60,81 69,74" fill="none" stroke="#c0603a" stroke-width="2.5" stroke-linecap="round"/>
+<!-- estrela -->
+<text x="51" y="110" font-size="20" fill="#facc15">⭐</text>
+</svg>

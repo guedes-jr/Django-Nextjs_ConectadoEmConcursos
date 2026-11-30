@@ -1159,3 +1159,9 @@ html.dark .routine-button.routine-destructive:hover {
 html.dark .routine-button.routine-danger { color: #fda4af; }
 html.dark .admin-content input::placeholder,
 html.dark .admin-content textarea::placeholder { color: #94a3b8; }
+.reference-topbar { background: #fff; color: #1e293b; border-bottom: 1px solid #e2e8f0; }
+.reference-topbar nav > a, .reference-topbar nav > button { color: #475569; }
+.reference-topbar nav > a:hover, .reference-topbar nav > button:hover { background: #eff6ff; color: #1d4ed8; }
+.reference-topbar > div > div > button, .reference-topbar > div > div > div > button { color: #334155; }
+.reference-topbar .app-more-menu, .reference-topbar .app-mobile-menu, .reference-topbar .app-user-menu { color: white; }
+.dashboard-page .dashboard-hero { background: linear-gradient(115deg, #102c91, #225be1); }

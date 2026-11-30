@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#1e40af"/>
+    <stop offset="100%" stop-color="#06236b"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg)" stroke="#facc15" stroke-width="3"/>
+<!-- cabelo -->
+<ellipse cx="60" cy="39" rx="22" ry="14" fill="#6b3a0a"/>
+<polygon points="43,40 47,22 51,40" fill="#6b3a0a"/>
+<polygon points="56,35 59,16 63,35" fill="#6b3a0a"/>
+<polygon points="69,37 73,20 77,37" fill="#6b3a0a"/>
+<!-- rosto -->
+<ellipse cx="60" cy="59" rx="20" ry="23" fill="#f5c88e"/>
+<!-- orelhas -->
+<ellipse cx="40" cy="59" rx="5" ry="7" fill="#f5c88e"/>
+<ellipse cx="80" cy="59" rx="5" ry="7" fill="#f5c88e"/>
+<!-- fone -->
+<path d="M38,53 Q40,35 60,35 Q80,35 82,53" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linecap="round"/>
+<rect x="33" y="50" width="11" height="15" rx="4" fill="#1e3a8a"/>
+<rect x="76" y="50" width="11" height="15" rx="4" fill="#1e3a8a"/>
+<rect x="35" y="52" width="7" height="11" rx="3" fill="#3b82f6"/>
+<rect x="78" y="52" width="7" height="11" rx="3" fill="#3b82f6"/>
+<!-- sobrancelhas -->
+<path d="M47,52 Q52,49 57,52" fill="none" stroke="#5a2d00" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M63,52 Q68,49 73,52" fill="none" stroke="#5a2d00" stroke-width="2.2" stroke-linecap="round"/>
+<!-- olhos -->
+<ellipse cx="52" cy="58" rx="5.5" ry="6" fill="white"/>
+<ellipse cx="68" cy="58" rx="5.5" ry="6" fill="white"/>
+<circle cx="53" cy="59" r="3.5" fill="#1e3a8a"/>
+<circle cx="69" cy="59" r="3.5" fill="#1e3a8a"/>
+<circle cx="54" cy="57.5" r="1.2" fill="white"/>
+<circle cx="70" cy="57.5" r="1.2" fill="white"/>
+<!-- nariz -->
+<ellipse cx="60" cy="66" rx="3" ry="2" fill="#dfa060"/>
+<!-- bochechas -->
+<ellipse cx="45" cy="68" rx="7" ry="4.5" fill="#f9a0a0" opacity="0.4"/>
+<ellipse cx="75" cy="68" rx="7" ry="4.5" fill="#f9a0a0" opacity="0.4"/>
+<!-- sorriso -->
+<path d="M50,73 Q60,82 70,73" fill="none" stroke="#c0603a" stroke-width="2.5" stroke-linecap="round"/>
+<!-- raio camiseta -->
+<text x="51" y="110" font-size="22" fill="#facc15">⚡</text>
+</svg>

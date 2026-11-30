@@ -3,12 +3,26 @@ from django.db import models
 
 
 class Profile(models.Model):
+    AVATAR_PRESET_CHOICES = (
+        ("student-blue", "Estudante azul"),
+        ("student-sky", "Estudante céu"),
+        ("student-gold", "Estudante dourado"),
+        ("student-navy", "Estudante marinho"),
+        ("student-green", "Estudante verde"),
+        ("student-purple", "Estudante roxo"),
+        ("student-space", "Estudante espacial"),
+        ("student-pink", "Estudante rosa"),
+        ("student-brown", "Estudante castanho"),
+        ("student-lilac", "Estudante lilás"),
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="profile",
     )
     avatar = models.ImageField(upload_to="avatars/", null=True, blank=True)
+    avatar_preset = models.CharField(max_length=32, choices=AVATAR_PRESET_CHOICES, blank=True)
+    onboarding_completed = models.BooleanField(default=False)
     phone = models.CharField(max_length=20, blank=True)
     state = models.CharField(max_length=2, blank=True)
     city = models.CharField(max_length=100, blank=True)

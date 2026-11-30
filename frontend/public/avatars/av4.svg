@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg4" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#1d4ed8"/>
+    <stop offset="100%" stop-color="#06236b"/>
+  </radialGradient>
+  <radialGradient id="glow4" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg4)" stroke="#facc15" stroke-width="3"/>
+<!-- aura glow -->
+<circle cx="60" cy="60" r="50" fill="url(#glow4)"/>
+<!-- cabelo preto liso -->
+<ellipse cx="60" cy="42" rx="22" ry="16" fill="#1a0a00"/>
+<rect x="38" y="42" width="10" height="40" rx="5" fill="#1a0a00"/>
+<rect x="72" y="42" width="10" height="40" rx="5" fill="#1a0a00"/>
+<!-- rosto -->
+<ellipse cx="60" cy="60" rx="20" ry="23" fill="#f8d5a0"/>
+<!-- orelhas -->
+<ellipse cx="40" cy="60" rx="5" ry="7" fill="#f8d5a0"/>
+<ellipse cx="80" cy="60" rx="5" ry="7" fill="#f8d5a0"/>
+<!-- sobrancelhas -->
+<path d="M47,52 Q52,49 57,52" fill="none" stroke="#1a0a00" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M63,52 Q68,49 73,52" fill="none" stroke="#1a0a00" stroke-width="2.2" stroke-linecap="round"/>
+<!-- olhos amendoados -->
+<ellipse cx="52" cy="59" rx="6" ry="5.5" fill="white"/>
+<ellipse cx="68" cy="59" rx="6" ry="5.5" fill="white"/>
+<circle cx="53" cy="59" r="3.5" fill="#1a0a00"/>
+<circle cx="69" cy="59" r="3.5" fill="#1a0a00"/>
+<circle cx="54" cy="57.5" r="1.2" fill="white"/>
+<circle cx="70" cy="57.5" r="1.2" fill="white"/>
+<!-- nariz -->
+<ellipse cx="60" cy="67" rx="2.5" ry="2" fill="#c89060"/>
+<!-- bochechas -->
+<ellipse cx="45" cy="68" rx="6" ry="4" fill="#f9a0b0" opacity="0.35"/>
+<ellipse cx="75" cy="68" rx="6" ry="4" fill="#f9a0b0" opacity="0.35"/>
+<!-- sorriso suave -->
+<path d="M51,73 Q60,81 69,73" fill="none" stroke="#c0603a" stroke-width="2.5" stroke-linecap="round"/>
+<!-- emblema armadura -->
+<circle cx="60" cy="104" r="9" fill="#facc15" stroke="#1e3a8a" stroke-width="2"/>
+<text x="55.5" y="108.5" font-size="10" font-weight="bold" fill="#1e3a8a">★</text>
+</svg>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Crown, Loader2, Medal, Target, Trophy } from "lucide-react";
 
 import { listRanking, type RankingEntry } from "@/lib/workspace";
+import { AvatarPreset, isAvatarPreset } from "@/components/profile/AvatarPreset";
 
 const MEDALS = [
   {
@@ -99,6 +100,7 @@ export default function RankingPage() {
                       </span>
                     )}
                   </div>
+                  {isAvatarPreset(entry.avatar_preset) && <AvatarPreset id={entry.avatar_preset} className="h-10 w-10 shrink-0 text-xl" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                       @{entry.username}

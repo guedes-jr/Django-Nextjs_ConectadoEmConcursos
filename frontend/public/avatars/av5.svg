@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg5" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#059669"/>
+    <stop offset="100%" stop-color="#064e3b"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg5)" stroke="#facc15" stroke-width="3"/>
+<!-- cabelo bagunçado ruivo -->
+<ellipse cx="60" cy="39" rx="22" ry="14" fill="#c0501a"/>
+<polygon points="40,42 36,26 44,40" fill="#c0501a"/>
+<polygon points="58,34 55,16 62,33" fill="#c0501a"/>
+<polygon points="75,40 79,24 82,42" fill="#c0501a"/>
+<!-- rosto -->
+<ellipse cx="60" cy="59" rx="20" ry="23" fill="#fde8c8"/>
+<!-- orelhas -->
+<ellipse cx="40" cy="59" rx="5" ry="7" fill="#fde8c8"/>
+<ellipse cx="80" cy="59" rx="5" ry="7" fill="#fde8c8"/>
+<!-- óculos -->
+<rect x="43" y="53" width="14" height="12" rx="5" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+<rect x="63" y="53" width="14" height="12" rx="5" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+<line x1="57" y1="59" x2="63" y2="59" stroke="#1e3a8a" stroke-width="2"/>
+<line x1="37" y1="59" x2="43" y2="59" stroke="#1e3a8a" stroke-width="2"/>
+<line x1="77" y1="59" x2="83" y2="59" stroke="#1e3a8a" stroke-width="2"/>
+<!-- olhos -->
+<circle cx="50" cy="59" r="3.5" fill="#1e3a8a"/>
+<circle cx="70" cy="59" r="3.5" fill="#1e3a8a"/>
+<circle cx="51" cy="57.5" r="1.2" fill="white"/>
+<circle cx="71" cy="57.5" r="1.2" fill="white"/>
+<!-- sobrancelhas -->
+<path d="M43,51 Q50,48 57,51" fill="none" stroke="#8b2500" stroke-width="2" stroke-linecap="round"/>
+<path d="M63,51 Q70,48 77,51" fill="none" stroke="#8b2500" stroke-width="2" stroke-linecap="round"/>
+<!-- nariz -->
+<ellipse cx="60" cy="67" rx="3" ry="2" fill="#c89060"/>
+<!-- sorriso inteligente -->
+<path d="M51,73 Q60,80 69,73" fill="none" stroke="#b05030" stroke-width="2.5" stroke-linecap="round"/>
+<!-- frasco -->
+<text x="49" y="111" font-size="20" fill="#facc15">🔬</text>
+</svg>

@@ -12,6 +12,8 @@ export type Me = {
   last_name?: string | null;
   avatar?: string | null;
   social_avatar?: string | null;
+  avatar_preset: string;
+  onboarding_completed: boolean;
   phone: string;
   state: string;
   city: string;

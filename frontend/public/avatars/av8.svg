@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+  <radialGradient id="bg8" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </radialGradient>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg8)" stroke="#1e3a8a" stroke-width="3"/>
+<!-- cabelo colorido ondulado -->
+<ellipse cx="60" cy="40" rx="23" ry="16" fill="#ff6b9d"/>
+<path d="M37,46 Q35,65 38,80" stroke="#ff6b9d" stroke-width="12" fill="none" stroke-linecap="round"/>
+<path d="M83,46 Q85,65 82,80" stroke="#ff6b9d" stroke-width="12" fill="none" stroke-linecap="round"/>
+<!-- mechas coloridas -->
+<path d="M38,46 Q36,66 39,78" stroke="#facc15" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M82,46 Q84,66 81,78" stroke="#34d399" stroke-width="4" fill="none" stroke-linecap="round"/>
+<!-- rosto -->
+<ellipse cx="60" cy="60" rx="20" ry="23" fill="#fde8c8"/>
+<!-- orelhas -->
+<ellipse cx="40" cy="60" rx="5" ry="7" fill="#fde8c8"/>
+<ellipse cx="80" cy="60" rx="5" ry="7" fill="#fde8c8"/>
+<!-- brincos -->
+<circle cx="40" cy="68" r="3" fill="#1e3a8a"/>
+<circle cx="80" cy="68" r="3" fill="#1e3a8a"/>
+<!-- sobrancelhas -->
+<path d="M47,51 Q52,47 57,51" fill="none" stroke="#8b1a4a" stroke-width="2" stroke-linecap="round"/>
+<path d="M63,51 Q68,47 73,51" fill="none" stroke="#8b1a4a" stroke-width="2" stroke-linecap="round"/>
+<!-- olhos -->
+<ellipse cx="52" cy="59" rx="6" ry="6.5" fill="white"/>
+<ellipse cx="68" cy="59" rx="6" ry="6.5" fill="white"/>
+<circle cx="52" cy="59" r="4" fill="#8b1a4a"/>
+<circle cx="68" cy="59" r="4" fill="#8b1a4a"/>
+<circle cx="53" cy="57.5" r="1.5" fill="white"/>
+<circle cx="69" cy="57.5" r="1.5" fill="white"/>
+<!-- nariz -->
+<ellipse cx="60" cy="67" rx="2.5" ry="2" fill="#c89060"/>
+<!-- bochechas -->
+<ellipse cx="44" cy="68" rx="7" ry="4.5" fill="#ff6b9d" opacity="0.4"/>
+<ellipse cx="76" cy="68" rx="7" ry="4.5" fill="#ff6b9d" opacity="0.4"/>
+<!-- sorriso -->
+<path d="M51,73 Q60,82 69,73" fill="none" stroke="#8b1a4a" stroke-width="2.5" stroke-linecap="round"/>
+<!-- paleta -->
+<text x="50" y="111" font-size="20" fill="#1e3a8a">🎨</text>
+</svg>
