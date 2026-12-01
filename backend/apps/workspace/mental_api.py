@@ -8,10 +8,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .mental_engine import calcular_xp, gerar_questao
-from .models import MentalAttempt, MentalLearnedQuestion, MentalSession
+from .models import MentalAttempt, MentalLearnedQuestion, MentalProgress, MentalSession
 
 OPERATIONS = {"soma", "subtracao", "multiplicacao", "divisao", "sobrevivencia", "tabuada", "tabuada_inversa"}
 MODES = {"tranquilo": 0, "velocidade": 15, "brutal": 8}
+LEVEL_TARGET = 5
+
+
+def time_limit(session):
+    base = MODES[session.mode]
+    return max(3, base - session.correct // 5) if base and session.operation == "sobrevivencia" else base
 
 
 def serialize(session):
@@ -26,7 +32,8 @@ def summary(request):
     sessions = MentalSession.objects.filter(user=request.user, finished_at__isnull=False)
     totals = sessions.aggregate(xp=Sum("xp"), correct=Sum("correct"), games=Count("id"))
     records = {row["operation"]: row["best"] for row in sessions.values("operation").annotate(best=Max("correct"))}
-    return Response({"xp": totals["xp"] or 0, "correct": totals["correct"] or 0, "games": totals["games"], "records": records})
+    progress = {p.operation: {"level": p.level, "correct_in_level": p.correct_in_level} for p in MentalProgress.objects.filter(user=request.user)}
+    return Response({"xp": totals["xp"] or 0, "correct": totals["correct"] or 0, "games": totals["games"], "records": records, "progress": progress})
 
 
 @api_view(["POST"])
@@ -35,8 +42,8 @@ def start(request):
     operation, mode = request.data.get("operation"), request.data.get("mode")
     if operation not in OPERATIONS or mode not in MODES:
         return Response({"detail": "Modalidade ou modo inválido."}, status=400)
-    last = MentalSession.objects.filter(user=request.user, operation=operation, finished_at__isnull=False).order_by("-id").first()
-    level = min(100, last.level + (1 if last.correct >= 5 else 0)) if last else 1
+    progress = MentalProgress.objects.filter(user=request.user, operation=operation).first()
+    level = progress.level if progress and operation != "sobrevivencia" else 1
     return Response(serialize(MentalSession.objects.create(user=request.user, operation=operation, mode=mode, level=level)), status=201)
 
 
@@ -55,7 +62,7 @@ def question(request, session_id):
         session.question = {**learned.question, "review_id": learned.id} if learned else gerar_questao(session.operation, session.level)
         session.question_started_at = timezone.now()
         session.save(update_fields=["question", "question_started_at"])
-    return Response({"expression": session.question["expressao"], "hint": session.question.get("dica", ""), "started_at": session.question_started_at, "review": bool(session.question.get("review_id"))})
+    return Response({"expression": session.question["expressao"], "hint": session.question.get("dica", ""), "started_at": session.question_started_at, "review": bool(session.question.get("review_id")), "time_limit": time_limit(session)})
 
 
 @api_view(["POST"])
@@ -70,7 +77,8 @@ def answer(request, session_id):
     except (ValueError, TypeError):
         value = None
     elapsed = max(0, (timezone.now() - session.question_started_at).total_seconds())
-    timeout = bool(MODES[session.mode] and elapsed > MODES[session.mode])
+    limit = time_limit(session)
+    timeout = bool(limit and elapsed > limit)
     learn = request.data.get("learn") is True
     if timeout:
         learn = False
@@ -81,6 +89,19 @@ def answer(request, session_id):
         session.correct += 1
         session.streak += 1
         session.best_streak = max(session.best_streak, session.streak)
+        if session.operation == "sobrevivencia":
+            session.level = min(100, 1 + session.correct // LEVEL_TARGET)
+        else:
+            progress, _ = MentalProgress.objects.select_for_update().get_or_create(user=request.user, operation=session.operation)
+            if session.level == progress.level:
+                progress.correct_in_level += 1
+                if progress.correct_in_level >= LEVEL_TARGET and progress.level < 100:
+                    progress.level += 1
+                    progress.correct_in_level = 0
+                elif progress.level == 100:
+                    progress.correct_in_level = min(LEVEL_TARGET, progress.correct_in_level)
+                progress.save()
+                session.level = progress.level
     elif not learn:
         session.wrong += 1
         session.streak = 0
@@ -100,7 +121,7 @@ def answer(request, session_id):
     result = {"correct": correct, "timeout": timeout, "xp_gained": xp, "answer": session.question["resposta"], "steps": session.question.get("passos", {}), "explanation": session.question.get("explicacao", "")}
     session.question = {}
     session.question_started_at = None
-    if not correct and not learn:
+    if not correct and not learn and session.operation == "sobrevivencia":
         session.finished_at = timezone.now()
     session.save()
     return Response({**result, "session": serialize(session)})

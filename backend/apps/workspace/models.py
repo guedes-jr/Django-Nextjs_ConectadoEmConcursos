@@ -2,6 +2,16 @@ from django.conf import settings
 from django.db import models
 
 
+class MentalProgress(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mental_progress")
+    operation = models.CharField(max_length=24)
+    level = models.PositiveSmallIntegerField(default=1)
+    correct_in_level = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "operation"], name="mental_unique_progress")]
+
+
 class MentalSession(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mental_sessions")
     operation = models.CharField(max_length=24)
