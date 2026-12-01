@@ -2,6 +2,43 @@ from django.conf import settings
 from django.db import models
 
 
+class MentalSession(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mental_sessions")
+    operation = models.CharField(max_length=24)
+    mode = models.CharField(max_length=16)
+    level = models.PositiveSmallIntegerField(default=1)
+    correct = models.PositiveIntegerField(default=0)
+    wrong = models.PositiveIntegerField(default=0)
+    streak = models.PositiveIntegerField(default=0)
+    best_streak = models.PositiveIntegerField(default=0)
+    xp = models.PositiveIntegerField(default=0)
+    question = models.JSONField(default=dict, blank=True)
+    question_started_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+
+class MentalLearnedQuestion(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mental_learned_questions")
+    operation = models.CharField(max_length=24)
+    expression = models.CharField(max_length=120)
+    question = models.JSONField()
+    mastered = models.BooleanField(default=False)
+    times_requested = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "operation", "expression"], name="mental_unique_learned_question")]
+
+
+class MentalAttempt(models.Model):
+    session = models.ForeignKey(MentalSession, on_delete=models.CASCADE, related_name="attempts")
+    operation = models.CharField(max_length=24)
+    outcome = models.CharField(max_length=12)
+    elapsed_seconds = models.FloatField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Notebook(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="study_notebooks")
     title = models.CharField(max_length=120)

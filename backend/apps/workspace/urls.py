@@ -1,7 +1,15 @@
 from django.urls import path
 from . import views
+from . import mental_api
 
 urlpatterns = [
+    path("mental/summary/", mental_api.summary),
+    path("mental/sessions/", mental_api.start),
+    path("mental/sessions/<int:session_id>/question/", mental_api.question),
+    path("mental/sessions/<int:session_id>/answer/", mental_api.answer),
+    path("mental/sessions/<int:session_id>/finish/", mental_api.finish),
+    path("mental/ranking/", mental_api.ranking),
+    path("mental/diagnostic/", mental_api.diagnostic),
     path("workspace/notebooks/", views.notebooks),
     path("workspace/notebooks/<int:item_id>/", views.notebook_detail),
     path("workspace/notebooks/<int:item_id>/questions/", views.notebook_questions),

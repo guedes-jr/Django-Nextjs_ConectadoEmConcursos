@@ -138,6 +138,7 @@ export type PublicProfile = {
   avatar?: string | null;
   social_avatar?: string | null;
   avatar_preset?: string;
+  use_preset_as_profile?: boolean;
   profession: string;
   target_role: string;
   state: string;

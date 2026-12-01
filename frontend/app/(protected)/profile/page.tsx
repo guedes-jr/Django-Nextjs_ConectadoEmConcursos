@@ -109,6 +109,7 @@ type MePayload = {
   avatar?: string | null;
   social_avatar?: string | null;
   avatar_preset?: string;
+  use_preset_as_profile?: boolean;
 
   phone?: string | null;
   state?: string | null;
@@ -138,6 +139,7 @@ type FormState = {
   is_public: boolean;
   show_in_ranking: boolean;
   avatar_preset: AvatarPresetId;
+  use_preset_as_profile: boolean;
 };
 
 type HistoryItem = {
@@ -270,6 +272,7 @@ export default function ProfilePage() {
     is_public: true,
     show_in_ranking: true,
     avatar_preset: "student-blue",
+    use_preset_as_profile: false,
   });
 
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -305,6 +308,7 @@ target_role: typed.target_role ?? "",
     is_public: typed.is_public ?? true,
     show_in_ranking: typed.show_in_ranking ?? true,
     avatar_preset: isAvatarPreset(typed.avatar_preset) ? typed.avatar_preset : "student-blue",
+    use_preset_as_profile: typed.use_preset_as_profile ?? false,
   });
   }, [me]);
 
@@ -327,7 +331,11 @@ target_role: typed.target_role ?? "",
       await http.post("/api/profile/avatar/", data, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+      setForm((state) => ({ ...state, use_preset_as_profile: false }));
       await refresh();
+      window.dispatchEvent(new Event("profile-updated"));
+    } catch {
+      setSaveMessage({ type: "error", text: "Não foi possível atualizar a foto." });
     } finally {
       setUploadingAvatar(false);
     }
@@ -353,10 +361,12 @@ target_role: typed.target_role ?? "",
         is_public: form.is_public,
         show_in_ranking: form.show_in_ranking,
         avatar_preset: form.avatar_preset,
+        use_preset_as_profile: form.use_preset_as_profile,
       };
 
       await http.patch("/api/me/", payload);
       await refresh();
+      window.dispatchEvent(new Event("profile-updated"));
       setSaveMessage({ type: "success", text: "Perfil atualizado com sucesso." });
     } catch (error: any) {
       const data = error?.response?.data;
@@ -481,7 +491,9 @@ target_role: typed.target_role ?? "",
               <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                 <div className="relative">
                   <div className="h-20 w-20 rounded-full overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                    {avatarUrl ? (
+                    {form.use_preset_as_profile ? (
+                      <AvatarPreset id={form.avatar_preset} className="h-20 w-20" />
+                    ) : avatarUrl ? (
                       <Image
                         src={avatarUrl}
                         alt="Avatar"
@@ -529,6 +541,7 @@ target_role: typed.target_role ?? "",
               <div className="mt-7 border-t border-slate-200 pt-5 dark:border-slate-800">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Avatar para o ranking</p>
                 <div className="mt-3 grid grid-cols-5 gap-2 sm:max-w-sm">{AVATAR_PRESETS.map((preset) => <button key={preset.id} type="button" aria-label={preset.label} aria-pressed={form.avatar_preset === preset.id} onClick={() => setForm((state) => ({ ...state, avatar_preset: preset.id }))} className={`rounded-xl p-1 transition ${form.avatar_preset === preset.id ? "bg-blue-100 ring-2 ring-blue-600 dark:bg-blue-950" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}><AvatarPreset id={preset.id} className="aspect-square w-full text-3xl" /></button>)}</div>
+                <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={form.use_preset_as_profile} onChange={(event) => setForm((state) => ({ ...state, use_preset_as_profile: event.target.checked }))} className="h-4 w-4 accent-blue-600" /> Usar este avatar como imagem de perfil</label>
                 <p className="mt-2 text-xs text-slate-500">Salve o perfil para aplicar a alteração.</p>
               </div>
             </Card>

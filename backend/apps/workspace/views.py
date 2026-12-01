@@ -203,6 +203,7 @@ def people_detail(request, username):
         "avatar": local_avatar_url(),
         "social_avatar": social_avatar,
         "avatar_preset": (profile.avatar_preset if profile else "") or "",
+        "use_preset_as_profile": profile.use_preset_as_profile if profile else False,
         "profession": (profile.profession if profile else "") or "",
         "target_role": (profile.target_role if profile else "") or "",
         "state": (profile.state if profile else "") or "",

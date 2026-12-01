@@ -77,7 +77,7 @@ export function AppHeader() {
   }, []);
   const alertCount = alerts.blocks_today + alerts.reviews_due;
   const name = [me?.first_name, me?.last_name].filter(Boolean).join(" ") || me?.username || "Minha conta";
-  const avatar = me?.avatar || me?.social_avatar;
+  const avatar = me?.use_preset_as_profile ? null : me?.avatar || me?.social_avatar;
   return <header className="reference-topbar safe-top relative z-[100] bg-blue-600 text-white shadow-sm">
     <div className="mx-auto grid min-h-16 max-w-[1500px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6 xl:grid-cols-[1fr_auto_1fr]">
       <Link href="/dashboard" className="col-start-1 flex min-w-0 shrink-0 items-center gap-2.5 justify-self-start" aria-label="Ir ao painel"><Image src="/logos/logo.png" alt="Logo" width={42} height={42} className="shrink-0 object-contain" unoptimized /><div className="hidden min-w-0 flex-col min-[440px]:flex"><span className="truncate whitespace-nowrap text-sm font-bold leading-tight">Conectado em Concursos</span><div className="mt-0.5 flex items-center text-amber-400"><Star className="h-3.5 w-3.5 fill-current stroke-current" /><Star className="h-3.5 w-3.5 fill-current stroke-current" /><Star className="h-3.5 w-3.5 fill-current stroke-current" /><Star className="h-3.5 w-3.5 fill-current stroke-current" /><Star className="h-3.5 w-3.5 fill-current stroke-current" /></div></div></Link>

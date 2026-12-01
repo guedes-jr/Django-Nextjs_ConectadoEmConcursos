@@ -101,7 +101,9 @@ export default function UserProfilePage() {
         ) : (
           <section className="rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-              {avatar ? (
+              {profile.use_preset_as_profile && isAvatarPreset(profile.avatar_preset) ? (
+                <AvatarPreset id={profile.avatar_preset} className="h-20 w-20 shrink-0" />
+              ) : avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={avatar}

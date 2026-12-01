@@ -51,7 +51,8 @@ def upload_avatar(request):
 
     profile, _ = Profile.objects.get_or_create(user=request.user)
     profile.avatar = file
-    profile.save(update_fields=["avatar"])
+    profile.use_preset_as_profile = False
+    profile.save(update_fields=["avatar", "use_preset_as_profile"])
     return Response({
         "ok": True,
         "avatar": request.build_absolute_uri(profile.avatar.url),

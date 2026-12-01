@@ -1159,9 +1159,14 @@ html.dark .routine-button.routine-destructive:hover {
 html.dark .routine-button.routine-danger { color: #fda4af; }
 html.dark .admin-content input::placeholder,
 html.dark .admin-content textarea::placeholder { color: #94a3b8; }
-.reference-topbar { background: #fff; color: #1e293b; border-bottom: 1px solid #e2e8f0; }
-.reference-topbar nav > a, .reference-topbar nav > button { color: #475569; }
-.reference-topbar nav > a:hover, .reference-topbar nav > button:hover { background: #eff6ff; color: #1d4ed8; }
-.reference-topbar > div > div > button, .reference-topbar > div > div > div > button { color: #334155; }
+.reference-topbar { background: #fff; color: #1e293b; box-shadow: 0 4px 24px rgba(15, 23, 42, .06); }
+.reference-topbar > div > nav > a, .reference-topbar > div > nav > button { color: #475569; transition: color .2s, background-color .2s; }
+.reference-topbar > div > nav > a:hover, .reference-topbar > div > nav > button:hover { background: #f1f5f9; color: #1d4ed8; }
+.reference-topbar > div > nav > .bg-blue-800, .reference-topbar > div > nav > .bg-blue-800:hover { background: #edf3ff; color: #1d4ed8; }
+.reference-topbar > div > div > button, .reference-topbar > div > div > div > button { color: #475569; }
 .reference-topbar .app-more-menu, .reference-topbar .app-mobile-menu, .reference-topbar .app-user-menu { color: white; }
+.dark .reference-topbar { background: #111b2d; color: #f1f5f9; box-shadow: 0 4px 24px rgba(0, 0, 0, .18); }
+.dark .reference-topbar > div > nav > a, .dark .reference-topbar > div > nav > button, .dark .reference-topbar > div > div > button, .dark .reference-topbar > div > div > div > button { color: #cbd5e1; }
+.dark .reference-topbar > div > nav > a:hover, .dark .reference-topbar > div > nav > button:hover { background: #24334c; color: #fff; }
+.dark .reference-topbar > div > nav > .bg-blue-800, .dark .reference-topbar > div > nav > .bg-blue-800:hover { background: #263d66; color: #dbeafe; }
 .dashboard-page .dashboard-hero { background: linear-gradient(115deg, #102c91, #225be1); }

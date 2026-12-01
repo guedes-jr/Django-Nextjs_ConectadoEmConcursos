@@ -22,6 +22,7 @@ class Profile(models.Model):
     )
     avatar = models.ImageField(upload_to="avatars/", null=True, blank=True)
     avatar_preset = models.CharField(max_length=32, choices=AVATAR_PRESET_CHOICES, blank=True)
+    use_preset_as_profile = models.BooleanField(default=False)
     onboarding_completed = models.BooleanField(default=False)
     phone = models.CharField(max_length=20, blank=True)
     state = models.CharField(max_length=2, blank=True)

@@ -13,6 +13,7 @@ export type Me = {
   avatar?: string | null;
   social_avatar?: string | null;
   avatar_preset: string;
+  use_preset_as_profile: boolean;
   onboarding_completed: boolean;
   phone: string;
   state: string;
@@ -55,6 +56,8 @@ export function useMe(): UseMeResult {
 
   useEffect(() => {
     void refresh();
+    window.addEventListener("profile-updated", refresh);
+    return () => window.removeEventListener("profile-updated", refresh);
   }, [refresh]);
 
   return {
