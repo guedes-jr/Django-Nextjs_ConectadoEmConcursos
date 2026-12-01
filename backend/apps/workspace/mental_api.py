@@ -2,7 +2,7 @@ from django.db import transaction
 import random
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Avg, Count, Max, Sum
+from django.db.models import Avg, Count, Max, Q, Sum
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -30,9 +30,9 @@ def serialize(session):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def summary(request):
-    sessions = MentalSession.objects.filter(user=request.user, finished_at__isnull=False)
-    totals = sessions.aggregate(xp=Sum("xp"), correct=Sum("correct"), games=Count("id"))
-    records = {row["operation"]: row["best"] for row in sessions.values("operation").annotate(best=Max("correct"))}
+    sessions = MentalSession.objects.filter(user=request.user)
+    totals = sessions.aggregate(xp=Sum("xp"), correct=Sum("correct"), games=Count("id", filter=Q(finished_at__isnull=False)))
+    records = {row["operation"]: row["best"] for row in sessions.filter(finished_at__isnull=False).values("operation").annotate(best=Max("correct"))}
     progress = {p.operation: {"level": p.level, "correct_in_level": p.correct_in_level} for p in MentalProgress.objects.filter(user=request.user)}
     return Response({"xp": totals["xp"] or 0, "correct": totals["correct"] or 0, "games": totals["games"], "records": records, "progress": progress})
 
@@ -67,7 +67,9 @@ def question(request, session_id):
         session.question = {**learned.question, "review_id": learned.id} if learned else gerar_questao(session.operation, session.level)
         session.question_started_at = timezone.now()
         session.save(update_fields=["question", "question_started_at", "level"])
-    return Response({"expression": session.question["expressao"], "hint": session.question.get("dica", ""), "started_at": session.question_started_at, "review": bool(session.question.get("review_id")), "time_limit": time_limit(session)})
+    limit = time_limit(session)
+    remaining = max(0, limit - (timezone.now() - session.question_started_at).total_seconds()) if limit else None
+    return Response({"expression": session.question["expressao"], "hint": session.question.get("dica", ""), "started_at": session.question_started_at, "review": bool(session.question.get("review_id")), "time_limit": limit, "remaining_seconds": remaining})
 
 
 @api_view(["POST"])
@@ -89,6 +91,8 @@ def answer(request, session_id):
     learn = request.data.get("learn") is True
     if timeout:
         learn = False
+    if value is None and not learn and not timeout:
+        return Response({"detail": "Informe uma resposta numérica válida."}, status=400)
     correct = not timeout and not learn and value == Decimal(str(session.question["resposta"]))
     xp = 2 if learn else calcular_xp(elapsed, correct, session.mode)
     session.xp += xp

@@ -35,6 +35,30 @@ class MentalTrainingTests(TestCase):
         response = self.client.post(f"/api/mental/sessions/{session.id}/answer/", {"answer": "3,50"}, format="json")
         self.assertTrue(response.data["correct"])
 
+    def test_invalid_answer_does_not_consume_question(self):
+        session = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", question={"expressao": "2 + 3", "resposta": 5}, question_started_at=timezone.now())
+        url = f"/api/mental/sessions/{session.id}/answer/"
+        self.assertEqual(self.client.post(url, {"answer": "abc"}, format="json").status_code, 400)
+        session.refresh_from_db()
+        self.assertEqual((session.wrong, session.question["resposta"]), (0, 5))
+        self.assertTrue(self.client.post(url, {"answer": "5"}, format="json").data["correct"])
+
+    def test_summary_includes_unfinished_session_and_records_only_finished(self):
+        MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", correct=3, xp=30)
+        MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", correct=2, xp=20, finished_at=timezone.now())
+        data = self.client.get("/api/mental/summary/").data
+        self.assertEqual((data["xp"], data["correct"], data["games"], data["records"]["soma"]), (50, 5, 1, 2))
+
+    def test_question_reports_remaining_server_time(self):
+        session = MentalSession.objects.create(user=self.user, operation="soma", mode="velocidade", question={"expressao": "2 + 3", "resposta": 5}, question_started_at=timezone.now() - timedelta(seconds=5))
+        data = self.client.post(f"/api/mental/sessions/{session.id}/question/").data
+        self.assertEqual(data["time_limit"], 15)
+        self.assertGreater(data["remaining_seconds"], 9)
+        self.assertLessEqual(data["remaining_seconds"], 10)
+        session.question_started_at = timezone.now() - timedelta(seconds=16)
+        session.save()
+        self.assertTrue(self.client.post(f"/api/mental/sessions/{session.id}/answer/", {"answer": ""}, format="json").data["timeout"])
+
     def test_progress_advances_and_stale_session_resynchronizes(self):
         progress = MentalProgress.objects.create(user=self.user, operation="soma", level=1, correct_in_level=4)
         first = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", question={"expressao": "2 + 3", "resposta": 5}, question_started_at=timezone.now())
