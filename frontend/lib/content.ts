@@ -181,6 +181,9 @@ export const content = {
   reject: (body: { id: number; reason: string; reason_code: string; updated_at?: string }) =>
     http.post<{ results: ReviewQuestion[] }>(`${BASE}/questions/reject/`, body).then((r) => r.data),
 
+  reviseRejected: (body: { id: number; statement: string; options: string[]; correct_answer: number; updated_at: string }) =>
+    http.post<{ results: ReviewQuestion[] }>(`${BASE}/questions/revise-rejected/`, body).then((r) => r.data),
+
   draft: (body: { id: number; note: string; updated_at?: string }) =>
     http.post<{ results: ReviewQuestion[] }>(`${BASE}/questions/draft/`, body).then((r) => r.data),
 

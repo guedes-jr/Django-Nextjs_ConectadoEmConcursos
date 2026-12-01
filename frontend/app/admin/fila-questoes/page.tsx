@@ -46,6 +46,8 @@ function QuestoesReview() {
   const [state, setState] = useState<QueueState>({ results: [], total: 0, loading: true, error: null });
   const [selectedId, setSelectedId] = useState<number | null>(Number(searchParams.get("selecionada")||searchParams.get("questao"))||null);
   const [explanation, setExplanation] = useState("");
+  const [rejectedDirty, setRejectedDirty] = useState(false);
+  const [revisionReset, setRevisionReset] = useState(0);
   const [rejectionReasons, setRejectionReasons] = useState<RejectionReasons>([]);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -72,7 +74,7 @@ function QuestoesReview() {
     [state.results, selectedId],
   );
 
-  const dirty=Boolean(selected&&explanation!==(selected.review_note||selected.explanation||""));
+  const dirty=Boolean(selected&&(rejectedDirty || explanation!==(selected.review_note||selected.explanation||"")));
   const selectQuestion=useCallback((id:number|null)=>{if(mutation.current)return;if(dirty&&id!==selectedId&&id!==null){setPendingNavigation(id);return;}setSelectedId(id);},[dirty,selectedId]);
   useEffect(()=>{
     const guard=(event:BeforeUnloadEvent)=>{if(dirty&&!allowLeave.current){event.preventDefault();event.returnValue="";}};
@@ -183,6 +185,12 @@ function QuestoesReview() {
   const decide = useCallback(
     async (action: "approve" | "reject" | "draft", payload: { reason?: string; reason_code?: string }, confirmed=false) => {
       if (!selected||mutation.current||!canReview||selected.status!=="pending") return;
+      if (action === "approve" && explanation.trim().length < minExplanation) {
+        setExplanationInvalid(true);
+        setFeedback({ kind: "error", message: `Para aprovar, escreva uma explicação do gabarito com pelo menos ${minExplanation} caracteres. Faltam ${minExplanation - explanation.trim().length}.` });
+        explanationRef.current?.focus();
+        return;
+      }
       if(action==="approve"&&selected.conflict&&!confirmed){setConfirmApproval(true);return;}
       setConfirmApproval(false);
       mutation.current=true;
@@ -244,10 +252,24 @@ function QuestoesReview() {
         setBusy(false);
       }
     },
-    [selected,explanation,loadQueue,canReview,state.results,runId],
+    [selected,explanation,loadQueue,canReview,state.results,runId,minExplanation],
   );
 
-  const warnUnsaved=()=>{setFeedback({kind:"info",message:"Salve o rascunho ou descarte as alterações trocando de questão antes de alterar os filtros."});};
+  const warnUnsaved=()=>{setFeedback({kind:"info",message:rejectedDirty ? "Salve ou descarte as correções antes de alterar os filtros." : "Salve o rascunho ou descarte as alterações trocando de questão antes de alterar os filtros."});};
+  const reviseRejected = async (data: { statement: string; options: string[]; correct_answer: number }) => {
+    if (!selected || selected.status !== "rejected" || !canReview || mutation.current) return;
+    mutation.current = true; setBusy(true); setFeedback(null);
+    try {
+      await content.reviseRejected({ id: selected.id, updated_at: selected.updated_at, ...data });
+      setRejectedDirty(false);
+      setFeedback({ kind: "success", message: `Questão #${selected.id} corrigida e devolvida à fila. Confira o comentário antes de aprovar.` });
+      setSelectedSource(""); setRunId(null); setSelectedId(selected.id);
+      setFilters({ status: "pending", question_id: selected.id, limit: 12, offset: 0 });
+    } catch (err) {
+      const response = (err as { response?: { status?: number; data?: unknown } })?.response;
+      setFeedback({ kind: "error", message: response?.status === 409 ? "A questão foi alterada por outro revisor. Copie suas alterações e recarregue antes de tentar novamente." : apiMessage(response?.data, "Não foi possível salvar as correções.") });
+    } finally { mutation.current = false; setBusy(false); }
+  };
   const goNext = useCallback(() => {
     if (!selected) return;
     const index = state.results.findIndex((item) => item.id === selected.id);
@@ -405,7 +427,7 @@ function QuestoesReview() {
                 )}
               </p>
               <ReviewPanel
-                key={selected.id}
+                key={`${selected.id}-${revisionReset}`}
                 minExplanationChars={minExplanation}
                 readOnly={!canReview}
                 hasUnsavedChanges={dirty}
@@ -413,9 +435,11 @@ function QuestoesReview() {
                 onSaveDraft={()=>void decide("draft",{})}
                 question={selected}
                 explanation={explanation}
-                onExplanationChange={setExplanation}
+                onExplanationChange={(value) => { setExplanation(value); setExplanationInvalid(false); }}
                 rejectionReasons={rejectionReasons}
                 onApprove={() => void decide("approve", {})}
+                onReviseRejected={(data) => void reviseRejected(data)}
+                onRejectedDirtyChange={setRejectedDirty}
                 onReject={(reason_code, reason) => void decide("reject", { reason_code, reason })}
                 onSkip={() => advance(selected.id)}
                 onGoNext={goNext}
@@ -429,7 +453,7 @@ function QuestoesReview() {
                 hasNext={position < state.results.length}
               />
               <p className="text-xs text-slate-400">
-                {dirty&&<span className="font-medium text-amber-700">Comentário não salvo. </span>}Atalhos: <kbd>A</kbd> aprovar · <kbd>R</kbd> rejeitar · <kbd>S</kbd> salvar rascunho ·{" "}
+                {dirty&&<span className="font-medium text-amber-700">{rejectedDirty ? "Correções não salvas. " : "Comentário não salvo. "}</span>}Atalhos: <kbd>A</kbd> aprovar · <kbd>R</kbd> rejeitar · <kbd>S</kbd> salvar rascunho ·{" "}
                 <kbd>P</kbd> pular · <kbd>J</kbd>/<kbd>K</kbd> navegar.{" "}
                 <a href={adminUrl("questions/question/")} className="underline">
                   Ver no admin do Django
@@ -451,7 +475,7 @@ function QuestoesReview() {
       </div>
       <ListPagination count={state.total} page={Math.floor((filters.offset||0)/(filters.limit||12))+1} pageSize={filters.limit||12} disabled={state.loading||busy||dirty} onPageChange={page=>setFilters(current=>({...current,offset:(page-1)*(current.limit||12)}))} onPageSizeChange={limit=>setFilters(current=>({...current,limit,offset:0}))}/>
       <ConfirmAction open={confirmApproval} title="Aprovar com conflito de gabarito?" description="Existem questões parecidas com gabarito diferente. Confira a comparação e o comentário antes de confirmar a aprovação." busy={busy} onClose={()=>setConfirmApproval(false)} onConfirm={()=>void decide("approve",{},true)}/>
-      <ConfirmAction open={pendingNavigation!==null||pendingHref!==null} title="Descartar comentário não salvo?" description="Seu comentário foi alterado. Salve o rascunho antes de trocar de questão se desejar preservá-lo." busy={busy} onClose={()=>{setPendingNavigation(null);setPendingHref(null);}} onConfirm={()=>{if(pendingHref){allowLeave.current=true;window.location.assign(pendingHref);return;}setExplanation(selected?.review_note||selected?.explanation||"");setSelectedId(pendingNavigation);setPendingNavigation(null);}}/>
+      <ConfirmAction open={pendingNavigation!==null||pendingHref!==null} title={rejectedDirty ? "Descartar correções não salvas?" : "Descartar comentário não salvo?"} description={rejectedDirty ? "As correções desta questão ainda não foram salvas." : "Seu comentário foi alterado. Salve o rascunho antes de trocar de questão se desejar preservá-lo."} busy={busy} onClose={()=>{setPendingNavigation(null);setPendingHref(null);}} onConfirm={()=>{if(pendingHref){allowLeave.current=true;window.location.assign(pendingHref);return;}setExplanation(selected?.review_note||selected?.explanation||"");setRejectedDirty(false);setRevisionReset(current=>current+1);setSelectedId(pendingNavigation);setPendingNavigation(null);}}/>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function FilterBar({ children, active, onClear }: { children: ReactNode; active: boolean; onClear: () => void }) {
-  return <Card className="space-y-3 p-4"><div className="grid items-end gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap">{children}</div>{active && <div className="flex items-center justify-between border-t pt-3"><p className="text-xs text-slate-500">Filtros aplicados à lista abaixo</p><Button variant="ghost" size="sm" onClick={onClear}>Limpar filtros</Button></div>}</Card>;
+  return <Card className="space-y-3 p-4"><div className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{children}</div>{active && <div className="flex items-center justify-between border-t pt-3"><p className="text-xs text-slate-500">Filtros aplicados à lista abaixo</p><Button variant="ghost" size="sm" onClick={onClear}>Limpar filtros</Button></div>}</Card>;
 }
 
 export function ListToolbar({ count, loading, ordering, onOrderingChange, options, children }: { count: number; loading: boolean; ordering: string; onOrderingChange: (value: string) => void; options: { value: string; label: string }[]; children?: ReactNode }) {

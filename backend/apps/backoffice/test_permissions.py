@@ -53,6 +53,7 @@ class BackofficePermissionTests(APITestCase):
         for url in (
             "/api/backoffice/content/questions/approve/",
             "/api/backoffice/content/questions/reject/",
+            "/api/backoffice/content/questions/revise-rejected/",
             "/api/backoffice/content/questions/draft/",
             "/api/backoffice/content/questions/manual/1/submit/",
             "/api/backoffice/content/questions/manual/1/publish/",

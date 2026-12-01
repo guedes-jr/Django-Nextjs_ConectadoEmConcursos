@@ -4,7 +4,9 @@ async function post(page:Page,path:string,data:Record<string,unknown>){const csr
 
 test("question catalog creates draft, sends to review and opens the exact question",async({page})=>{
  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
- await login(page,"/admin/questoes");await page.getByRole("button",{name:"Nova questão",exact:true}).click();
+ await login(page,"/admin/questoes");
+ const searchBox=await page.getByLabel("Buscar questões",{exact:true}).boundingBox();const examBox=await page.getByLabel("Prova",{exact:true}).boundingBox();expect(searchBox).not.toBeNull();expect(examBox).not.toBeNull();expect(searchBox!.x+searchBox!.width).toBeLessThanOrEqual(examBox!.x);
+ await page.getByRole("button",{name:"Nova questão",exact:true}).click();
  const dialog=page.getByRole("dialog");await dialog.locator('[contenteditable="true"]').fill("Questão dedicada de revisão E2E");
  await dialog.getByPlaceholder("Pesquisar banca").fill("FGV");await dialog.getByRole("button",{name:"FGV",exact:true}).click();
  await dialog.getByPlaceholder("Pesquisar disciplina").fill("Português");await dialog.getByRole("button",{name:"Português",exact:true}).click();
@@ -40,7 +42,8 @@ test("review workbench preserves notes, guards navigation and keeps shortcuts op
  await page.getByRole("button",{name:"Salvar rascunho S",exact:true}).click();await expect(page.getByLabel("Buscar na fila",{exact:true})).toBeEnabled();
  await page.getByRole("button",{name:new RegExp(`#${ids[1]}\\b`)}).click();await expect(page.getByLabel("Comentário da questão",{exact:true})).toHaveValue("");
  await page.getByRole("button",{name:new RegExp(`#${ids[0]}\\b`)}).click();await expect(page.getByLabel("Comentário da questão",{exact:true})).toHaveValue("Comentário que precisa ser preservado.");
- await expect(page.getByLabel("Ativar atalhos de revisão",{exact:true})).not.toBeChecked();await page.locator("body").press("a");await expect(page.getByRole("button",{name:/^Aprovar/})).toBeDisabled();
+ await expect(page.getByLabel("Ativar atalhos de revisão",{exact:true})).not.toBeChecked();await page.locator("body").press("a");await expect(page.getByRole("button",{name:/^Aprovar/})).toBeEnabled();
+ await page.getByRole("button",{name:/^Aprovar/}).click();await expect(page.getByLabel("Comentário da questão",{exact:true})).toHaveAttribute("aria-invalid","true");await expect(page.getByText(/Para aprovar, escreva uma explicação do gabarito com pelo menos/)).toBeVisible();
  await page.getByLabel("Comentário da questão",{exact:true}).fill("Anotação local em conflito que não pode desaparecer.");
  await page.route("**/api/backoffice/content/questions/draft/",route=>route.fulfill({status:409,contentType:"application/json",body:JSON.stringify({code:"stale",detail:"Alterada por outro revisor"})}));
  await page.getByRole("button",{name:"Salvar rascunho S",exact:true}).click();await expect(page.getByText(/Seu comentário permanece nesta tela/)).toBeVisible();await expect(page.getByLabel("Comentário da questão",{exact:true})).toHaveValue("Anotação local em conflito que não pode desaparecer.");

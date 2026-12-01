@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 from apps.questions.models import Question, Exam
+from apps.backoffice.models import AuditEvent
 
 
 class QuestionWorkbenchTests(TestCase):
@@ -51,6 +52,29 @@ class QuestionWorkbenchTests(TestCase):
         question.refresh_from_db();self.assertEqual(question.review_note,"Comentário preservado")
         question.status="approved";question.save()
         self.assertEqual(self.client.post(url,{"id":question.id,"note":"Alterar após revisão"},format="json").status_code,409)
+
+    def test_correct_rejected_question_and_return_to_review(self):
+        question=self.question(1,"rejected")
+        question.rejection_reason="Gabarito incorreto";question.rejection_reason_code="gabarito_errado";question.save()
+        url="/api/backoffice/content/questions/revise-rejected/"
+        payload={"id":question.id,"updated_at":question.updated_at.isoformat(),"statement":"Enunciado corrigido","options":["Primeira", "Segunda"],"correct_answer":1}
+        self.assertEqual(self.client.post(url,{**payload,"correct_answer":2},format="json").status_code,400)
+        response=self.client.post(url,payload,format="json")
+        self.assertEqual(response.status_code,200)
+        question.refresh_from_db()
+        self.assertEqual((question.status,question.statement,question.correct_answer),("pending","Enunciado corrigido",1))
+        self.assertTrue(AuditEvent.objects.filter(action="question.content_edited",resource_id=str(question.id)).exists())
+        event=AuditEvent.objects.get(action="question.reopened",resource_id=str(question.id))
+        self.assertEqual(event.before["rejection_reason"],"Gabarito incorreto")
+        self.assertEqual(self.client.post(url,payload,format="json").status_code,409)
+
+    def test_correct_rejected_question_rejects_stale_version(self):
+        question=self.question(1,"rejected")
+        version=question.updated_at.isoformat()
+        Question.objects.filter(pk=question.pk).update(updated_at=timezone.now()+timedelta(seconds=1))
+        response=self.client.post("/api/backoffice/content/questions/revise-rejected/",{"id":question.id,"updated_at":version,"statement":"Antiga","options":["A","B"],"correct_answer":0},format="json")
+        self.assertEqual(response.status_code,409)
+        question.refresh_from_db();self.assertEqual(question.status,"rejected")
 
     def test_manual_edit_stale_invalid_year_and_link(self):
         data={"statement":"Questão manual completa","banca":"FGV","discipline":"Português","year":2026,"options":["A","B"],"correct_answer":0}

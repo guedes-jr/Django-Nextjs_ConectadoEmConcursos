@@ -79,6 +79,7 @@ urlpatterns = [
     path("content/questions/draft/", question_content_api.questions_draft, name="questions-draft"),
     path("content/questions/approve/", question_content_api.questions_approve, name="questions-approve"),
     path("content/questions/reject/", question_content_api.questions_reject, name="questions-reject"),
+    path("content/questions/revise-rejected/", question_content_api.questions_revise_rejected, name="questions-revise-rejected"),
     path("content/news/", views.news_admin, name="news"),
     path("content/editorial/categorias/", views.editorial_categories, name="editorial-categories"),
     path("content/editorial/artigos/<int:pk>/history/", views.editorial_news_history, name="editorial-news-history"),

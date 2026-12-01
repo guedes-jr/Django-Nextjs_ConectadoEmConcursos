@@ -561,6 +561,47 @@ def questions_reject(request):
 
 
 @api_view(["POST"])
+@permission_classes([ReviewAccess])
+@transaction.atomic
+def questions_revise_rejected(request):
+    ids = _question_ids(request.data)
+    if len(ids) != 1:
+        return Response({"id": ["Informe uma questão."]}, status=400)
+    try:
+        updated_at = parse_datetime(str(request.data.get("updated_at", "")))
+    except (TypeError, ValueError):
+        updated_at = None
+    if updated_at is None:
+        return Response({"updated_at": ["Informe a versão atual da questão."]}, status=400)
+    question = Question.objects.select_for_update().filter(pk=ids[0]).first()
+    if not question:
+        return Response({"detail": "Questão não encontrada."}, status=404)
+    if question.status != Question.Status.REJECTED or _stale(request, question):
+        return Response({"detail": "A questão foi alterada ou não está mais rejeitada. Recarregue antes de salvar.", "code": "stale"}, status=409)
+    statement, options, answer = request.data.get("statement"), request.data.get("options"), request.data.get("correct_answer")
+    errors = {}
+    if not isinstance(statement, str) or not statement.strip():
+        errors["statement"] = ["Informe o enunciado."]
+    if not isinstance(options, list) or len(options) < 2 or any(not isinstance(item, str) or not item.strip() for item in options):
+        errors["options"] = ["Informe ao menos duas alternativas preenchidas."]
+    if not isinstance(answer, int) or isinstance(answer, bool) or not isinstance(options, list) or not 0 <= answer < len(options):
+        errors["correct_answer"] = ["Escolha uma alternativa correta válida."]
+    if errors:
+        return Response(errors, status=400)
+    before = {name: getattr(question, name) for name in ("statement", "options", "correct_answer")}
+    question.statement = statement.strip()
+    question.options = [item.strip() for item in options]
+    question.correct_answer = answer
+    question.content_hash = content_hash(question.statement, question.options)
+    question.save(update_fields=["statement", "options", "correct_answer", "content_hash", "updated_at"])
+    from apps.questions.ingest.pipeline import refresh_stem_index
+    refresh_stem_index(question)
+    audit_log(request, action="question.content_edited", resource_type="question", resource_id=question.id, before=before, after={name: getattr(question, name) for name in before}, context={"source": "rejected_review"})
+    moderation.reopen(question, request.user, request=request)
+    return Response({"results": [_question_payload(question, [])]})
+
+
+@api_view(["POST"])
 @permission_classes([EditorialAccess])
 @audit_request
 def question_search_import_skipped(request, pk):

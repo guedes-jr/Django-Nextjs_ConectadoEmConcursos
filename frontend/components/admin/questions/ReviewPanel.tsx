@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Copy } from "lucide-react";
+import { useState } from "react";
 import { SupportTextPanel } from "@/components/SupportTextPanel";
 import { QuestionContent } from "@/components/QuestionContent";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +20,8 @@ type Props = {
   onExplanationChange: (value: string) => void;
   rejectionReasons: RejectionReasons;
   onApprove: () => void;
+  onReviseRejected: (data: { statement: string; options: string[]; correct_answer: number }) => void;
+  onRejectedDirtyChange: (dirty: boolean) => void;
   onReject: (reasonCode: string, reason: string) => void;
   onSkip: () => void;
   onGoNext: () => void;
@@ -43,6 +46,8 @@ export function ReviewPanel({
   onExplanationChange,
   rejectionReasons,
   onApprove,
+  onReviseRejected,
+  onRejectedDirtyChange,
   onReject,
   onSkip,
   onGoNext,
@@ -55,10 +60,17 @@ export function ReviewPanel({
   reasonsRef,
   reasonsInvalid = false,
 }: Props) {
+  const [editingRejected, setEditingRejected] = useState(false);
+  const [statement, setStatement] = useState(question.statement);
+  const [options, setOptions] = useState(question.options);
+  const [correctAnswer, setCorrectAnswer] = useState(question.correct_answer);
+  const updateRejected = (nextStatement: string, nextOptions: string[], nextAnswer: number) => {
+    setStatement(nextStatement); setOptions(nextOptions); setCorrectAnswer(nextAnswer);
+    onRejectedDirtyChange(nextStatement !== question.statement || JSON.stringify(nextOptions) !== JSON.stringify(question.options) || nextAnswer !== question.correct_answer);
+  };
   const remaining = Math.max(0,minExplanationChars-explanation.trim().length);
   const conflicts = question.duplicates.filter((item) => item.answer_conflict);
   const isPending = question.status === "pending"&&!readOnly;
-  const canApprove = isPending && explanation.trim().length >= minExplanationChars;
 
   return (
     <div className="space-y-5">
@@ -169,15 +181,17 @@ export function ReviewPanel({
               id="explanation"
               ref={explanationRef}
               aria-invalid={explanationInvalid}
+              aria-describedby="explanation-requirements"
               className={explanationInvalid ? "border-rose-500 focus-visible:ring-rose-500" : undefined}
               value={explanation}
               rows={6}
               placeholder="Explique o raciocínio e por que o gabarito está correto."
               onChange={(event) => onExplanationChange(event.target.value)}
             />
-            <p className={`text-xs ${remaining < 0 ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
+            <p id="explanation-requirements" className={`text-xs ${explanationInvalid ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
               {explanation.trim().length} caracteres · mínimo {minExplanationChars}{remaining>0?` · faltam ${remaining}`:""}
             </p>
+            {remaining > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Para aprovar, escreva uma explicação do gabarito que será exibida ao aluno.</p>}
           </div>
 
           <div
@@ -203,7 +217,7 @@ export function ReviewPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-            <Button disabled={busy || !canApprove} onClick={onApprove}>
+            <Button disabled={busy} onClick={onApprove}>
               Aprovar <kbd className="ml-1 text-[10px] opacity-70">A</kbd>
             </Button>
             <Button variant="outline" disabled={busy||!hasPrevious} onClick={onGoPrevious}>Anterior K</Button>
@@ -224,6 +238,12 @@ export function ReviewPanel({
               ? `Aprovada${question.reviewed_by ? ` por ${question.reviewed_by}` : ""}.`
               : question.status === "rejected" ? `Rejeitada (${question.rejection_reason_code || question.rejection_reason || "sem motivo"}).` : "Rascunho. Continue a edição na gestão de questões antes de enviar para revisão."}
           </p>
+          {question.status === "rejected" && !readOnly && (editingRejected ? <div className="space-y-4 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+            <p className="text-sm text-slate-600 dark:text-slate-300">Corrija a questão e devolva-a à fila. Ela continuará indisponível aos alunos até ser aprovada.</p>
+            <div className="space-y-2"><label htmlFor="rejected-statement" className="text-sm font-medium">Enunciado</label><Textarea id="rejected-statement" rows={5} value={statement} onChange={(event) => updateRejected(event.target.value, options, correctAnswer)} /></div>
+            <fieldset className="space-y-2"><legend className="text-sm font-medium">Alternativas e gabarito</legend>{options.map((option, index) => <div key={index} className="flex items-start gap-2"><label className="flex items-center gap-1 pt-2 text-sm font-semibold"><input type="radio" name="rejected-answer" checked={correctAnswer === index} onChange={() => updateRejected(statement, options, index)} aria-label={`Alternativa ${answerLetter(index)} correta`} />{answerLetter(index)}</label><Textarea aria-label={`Alternativa ${answerLetter(index)}`} rows={2} value={option} onChange={(event) => updateRejected(statement, options.map((value, i) => i === index ? event.target.value : value), correctAnswer)} /><Button type="button" variant="outline" size="sm" disabled={busy || options.length <= 2} aria-label={`Remover alternativa ${answerLetter(index)}`} onClick={() => updateRejected(statement, options.filter((_, i) => i !== index), correctAnswer === index ? 0 : correctAnswer > index ? correctAnswer - 1 : correctAnswer)}>Remover</Button></div>)}<Button type="button" variant="outline" size="sm" disabled={busy || options.length >= 10} onClick={() => updateRejected(statement, [...options, ""], correctAnswer)}>Adicionar alternativa</Button></fieldset>
+            <div className="flex flex-wrap gap-2"><Button disabled={busy || !statement.trim() || options.length < 2 || options.some(option => !option.trim())} onClick={() => onReviseRejected({ statement, options, correct_answer: correctAnswer })}>Salvar correções e devolver à fila</Button><Button variant="outline" disabled={busy} onClick={() => { updateRejected(question.statement, question.options, question.correct_answer); setEditingRejected(false); }}>Cancelar</Button></div>
+          </div> : <Button type="button" disabled={busy} onClick={() => setEditingRejected(true)}>Revisar e corrigir questão</Button>)}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" disabled={busy || !hasPrevious} onClick={onGoPrevious}>
               Anterior <kbd className="ml-1 text-[10px] opacity-70">K</kbd>
