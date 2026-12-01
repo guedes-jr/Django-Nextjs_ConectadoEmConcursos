@@ -1,5 +1,6 @@
 import random
 import math
+from decimal import Decimal
 
 
 # ─── XP por velocidade de resposta ──────────────────────────────────────────
@@ -22,6 +23,9 @@ def calcular_xp(tempo_segundos: float, correto: bool, modo: str) -> int:
 def gerar_questao(operacao: str, nivel: int) -> dict:
     nivel = max(1, min(100, nivel))
 
+    if nivel >= 61 and operacao in {'soma', 'subtracao', 'multiplicacao', 'divisao'}:
+        return _gerar_decimal(operacao, nivel)
+
     if operacao == 'soma':
         return _gerar_soma(nivel)
     elif operacao == 'subtracao':
@@ -43,8 +47,41 @@ def gerar_questao(operacao: str, nivel: int) -> dict:
 
 
 def _faixa(nivel: int, escala: float = 1.0) -> tuple[int, int]:
-    base = int(nivel * escala)
-    return (max(2, base // 2), max(10, base))
+    base = max(9, int(nivel * escala / 3))
+    return (1, base)
+
+
+def _gerar_decimal(operacao: str, nivel: int) -> dict:
+    """Use valores decimais exatos; a dificuldade cresce até o nível 100."""
+    casas = 1 if nivel <= 80 else 2
+    escala = 10 ** casas
+    limite = 20 + (nivel - 60) * 20
+    a = Decimal(random.randint(10, limite * escala)) / escala
+    b = Decimal(random.randint(1, max(2, limite // 4) * escala)) / escala
+    if operacao == 'soma':
+        resposta, sinal = a + b, '+'
+    elif operacao == 'subtracao':
+        a, b = max(a, b), min(a, b)
+        resposta, sinal = a - b, '−'
+    elif operacao == 'multiplicacao':
+        a = Decimal(random.randint(10, 100 + nivel * 7)) / 10
+        b = Decimal(random.randint(2, 20 + nivel)) / 10
+        resposta, sinal = a * b, '×'
+    else:
+        b = Decimal(random.randint(2, 9))
+        resposta = Decimal(random.randint(10, limite * escala)) / escala
+        a, sinal = b * resposta, '÷'
+    def formatar(valor):
+        return format(valor, 'f').replace('.', ',')
+    expressao = f'{formatar(a)} {sinal} {formatar(b)}'
+    resultado = formatar(resposta)
+    dicas = {'soma': 'Alinhe as casas decimais antes de somar.',
+             'subtracao': 'Alinhe as casas decimais antes de subtrair.',
+             'multiplicacao': 'Multiplique e conte as casas decimais dos fatores.',
+             'divisao': 'Confira o resultado multiplicando pelo divisor.'}
+    return {'expressao': expressao, 'resposta': format(resposta, 'f'), 'operacao': operacao,
+            'nivel': nivel, 'dica': dicas[operacao],
+            'passos': {'resultado': f'{expressao} = {resultado}'}}
 
 
 # ─── Modos Especializados de Tabuada ─────────────────────────────────────────

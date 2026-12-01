@@ -1,5 +1,6 @@
 from django.db import transaction
 import random
+from decimal import Decimal, InvalidOperation
 
 from django.db.models import Avg, Count, Max, Sum
 from django.utils import timezone
@@ -55,13 +56,17 @@ def question(request, session_id):
     if not session or session.finished_at:
         return Response({"detail": "Partida indisponível."}, status=404)
     if not session.question:
+        if session.operation != "sobrevivencia":
+            progress = MentalProgress.objects.filter(user=request.user, operation=session.operation).first()
+            if progress:
+                session.level = progress.level
         pending = MentalLearnedQuestion.objects.filter(user=request.user, mastered=False)
         if session.operation != "sobrevivencia":
             pending = pending.filter(operation=session.operation)
         learned = pending.order_by("updated_at").first() if session.attempts.count() >= 2 and random.random() < .25 else None
         session.question = {**learned.question, "review_id": learned.id} if learned else gerar_questao(session.operation, session.level)
         session.question_started_at = timezone.now()
-        session.save(update_fields=["question", "question_started_at"])
+        session.save(update_fields=["question", "question_started_at", "level"])
     return Response({"expression": session.question["expressao"], "hint": session.question.get("dica", ""), "started_at": session.question_started_at, "review": bool(session.question.get("review_id")), "time_limit": time_limit(session)})
 
 
@@ -73,8 +78,10 @@ def answer(request, session_id):
     if not session or not session.question or not session.question_started_at:
         return Response({"detail": "Nenhuma questão ativa."}, status=400)
     try:
-        value = int(str(request.data.get("answer", "")))
-    except (ValueError, TypeError):
+        value = Decimal(str(request.data.get("answer", "")).strip().replace(",", "."))
+        if not value.is_finite():
+            value = None
+    except (InvalidOperation, ValueError, TypeError):
         value = None
     elapsed = max(0, (timezone.now() - session.question_started_at).total_seconds())
     limit = time_limit(session)
@@ -82,7 +89,7 @@ def answer(request, session_id):
     learn = request.data.get("learn") is True
     if timeout:
         learn = False
-    correct = not timeout and not learn and value == session.question["resposta"]
+    correct = not timeout and not learn and value == Decimal(str(session.question["resposta"]))
     xp = 2 if learn else calcular_xp(elapsed, correct, session.mode)
     session.xp += xp
     if correct:
@@ -101,7 +108,7 @@ def answer(request, session_id):
                 elif progress.level == 100:
                     progress.correct_in_level = min(LEVEL_TARGET, progress.correct_in_level)
                 progress.save()
-                session.level = progress.level
+            session.level = progress.level
     elif not learn:
         session.wrong += 1
         session.streak = 0

@@ -5,8 +5,9 @@ from datetime import timedelta
 from unittest.mock import patch
 from rest_framework.test import APIClient
 
-from .mental_engine import calcular_xp
-from .models import MentalLearnedQuestion, MentalSession
+from decimal import Decimal
+from .mental_engine import calcular_xp, gerar_questao
+from .models import MentalLearnedQuestion, MentalProgress, MentalSession
 
 
 class MentalTrainingTests(TestCase):
@@ -19,6 +20,35 @@ class MentalTrainingTests(TestCase):
         self.assertEqual(calcular_xp(1.8, True, "velocidade"), 35)
         self.assertEqual(calcular_xp(3.1, True, "brutal"), 35)
         self.assertEqual(calcular_xp(1, False, "brutal"), 0)
+
+    def test_decimal_questions_are_exact_at_each_high_level(self):
+        for operation in ("soma", "subtracao", "multiplicacao", "divisao"):
+            for level in range(61, 101):
+                question = gerar_questao(operation, level)
+                left, operator, right = question["expressao"].replace(",", ".").split()
+                a, b = Decimal(left), Decimal(right)
+                expected = {"+": lambda: a + b, "−": lambda: a - b, "×": lambda: a * b, "÷": lambda: a / b}[operator]()
+                self.assertEqual(Decimal(question["resposta"]), expected)
+
+    def test_decimal_answer_accepts_comma(self):
+        session = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", question={"expressao": "1,2 + 2,3", "resposta": "3.5"}, question_started_at=timezone.now())
+        response = self.client.post(f"/api/mental/sessions/{session.id}/answer/", {"answer": "3,50"}, format="json")
+        self.assertTrue(response.data["correct"])
+
+    def test_progress_advances_and_stale_session_resynchronizes(self):
+        progress = MentalProgress.objects.create(user=self.user, operation="soma", level=1, correct_in_level=4)
+        first = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", question={"expressao": "2 + 3", "resposta": 5}, question_started_at=timezone.now())
+        stale = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", level=1, question={"expressao": "1 + 1", "resposta": 2}, question_started_at=timezone.now())
+        result = self.client.post(f"/api/mental/sessions/{first.id}/answer/", {"answer": "5"}, format="json")
+        self.assertEqual(result.data["session"]["level"], 2)
+        result = self.client.post(f"/api/mental/sessions/{stale.id}/answer/", {"answer": "2"}, format="json")
+        self.assertEqual(result.data["session"]["level"], 2)
+        progress.refresh_from_db()
+        self.assertEqual((progress.level, progress.correct_in_level), (2, 0))
+        question = self.client.post(f"/api/mental/sessions/{stale.id}/question/")
+        self.assertEqual(question.status_code, 200)
+        stale.refresh_from_db()
+        self.assertEqual(stale.question["nivel"], 2)
 
     def test_server_validates_answer_only_once_and_finishes_idempotently(self):
         session = MentalSession.objects.create(user=self.user, operation="soma", mode="tranquilo", question={"expressao": "2 + 3", "resposta": 5}, question_started_at=timezone.now() - timedelta(seconds=5))
