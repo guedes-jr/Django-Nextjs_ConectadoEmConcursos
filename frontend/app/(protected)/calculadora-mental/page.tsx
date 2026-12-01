@@ -7,6 +7,7 @@ import { http } from "@/lib/http";
 import { AvatarPreset } from "@/components/profile/AvatarPreset";
 import { MentalDiagnostic, MentalDuel } from "@/components/mental/MentalExtras";
 import { MentalGamePanel } from "@/components/mental/MentalGamePanel";
+import { useMentalSounds } from "@/components/mental/useMentalSounds";
 
 type Session = { id: number; operation: string; mode: string; level: number; correct: number; wrong: number; streak: number; best_streak: number; xp: number; finished: boolean };
 type Summary = { xp: number; correct: number; games: number; records: Record<string, number>; progress: Record<string, { level: number; correct_in_level: number }> };
@@ -39,12 +40,15 @@ export default function MentalCalculatorPage() {
   const [remaining, setRemaining] = useState(0);
   const [levelUp, setLevelUp] = useState(false);
   const [nextFailed, setNextFailed] = useState(false);
+  const [feedback, setFeedback] = useState<{ xp: number; level: number | null } | null>(null);
   const [duration, setDuration] = useState(0);
   const [durationRemaining, setDurationRemaining] = useState(0);
   const [customMinutes, setCustomMinutes] = useState("");
   const durationDeadline = useRef<number | null>(null);
   const timeoutSent = useRef(false);
   const requestInFlight = useRef(false);
+  const warnedQuestion = useRef<string | null>(null);
+  const sounds = useMentalSounds();
   const load = useCallback(async () => { try { const response = await http.get<Summary>("/api/mental/summary/"); setSummary(response.data); } catch { setError("Não foi possível carregar seu progresso."); } }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (tab !== "ranking") return; http.get<Rank[]>("/api/mental/ranking/", { params: { operation, mode } }).then((response) => setRanking(response.data)).catch(() => setError("Não foi possível carregar o ranking.")); }, [tab, operation, mode]);
@@ -54,17 +58,28 @@ export default function MentalCalculatorPage() {
     timeoutSent.current = false; setQuestion({ ...response.data, deadline: Date.now() + (response.data.remaining_seconds ?? 0) * 1000 }); setResult(null); setInput(""); setError(""); setNextFailed(false);
   }
   async function start() {
+    if (sounds.enabled) sounds.unlock();
+    setFeedback(null);
     setDuration(0); setDurationRemaining(0); setCustomMinutes(""); durationDeadline.current = null;
     setBusy(true); setError("");
     try { const response = await http.post<Session>("/api/mental/sessions/", { operation, mode }); setSession(response.data); await next(response.data.id); }
     catch { setNextFailed(true); setError("Não foi possível iniciar a próxima conta. Tente novamente."); } finally { setBusy(false); }
   }
   async function submit(learn = false, expired = false) {
-    if (!session || !question || requestInFlight.current || (!input.trim() && !learn && !expired)) return;
+    if (!session || !question || result?.correct || requestInFlight.current || (!input.trim() && !learn && !expired)) return;
     if (!learn && !expired && !/^-?\d+(?:[.,]\d+)?$/.test(input.trim())) { setError("Digite um número válido, usando vírgula ou ponto para decimais."); return; }
     requestInFlight.current = true;
     setBusy(true); setError("");
-    try { const response = await http.post<Result>(`/api/mental/sessions/${session.id}/answer/`, { answer: input, learn }); setLevelUp(response.data.session.level > session.level); setResult(response.data); setSession(response.data.session); setQuestion(null); void load(); }
+    try {
+      const response = await http.post<Result>(`/api/mental/sessions/${session.id}/answer/`, { answer: input, learn });
+      const advanced = response.data.session.level > session.level;
+      if (response.data.timeout) sounds.play("timeout"); else if (response.data.correct) sounds.play(advanced ? "level" : "correct"); else if (!learn) sounds.play("wrong");
+      setLevelUp(advanced); setResult(response.data); setSession(response.data.session); void load();
+      if (response.data.correct && !response.data.session.finished) {
+        setFeedback({ xp: response.data.xp_gained, level: advanced ? response.data.session.level : null });
+        try { await next(session.id); } catch { setNextFailed(true); setError("Não foi possível carregar a próxima conta. Tente novamente."); }
+      } else { setQuestion(null); setFeedback(null); }
+    }
     catch { setError("Não foi possível registrar a resposta. Tente novamente."); } finally { requestInFlight.current = false; setBusy(false); }
   }
   async function finish() {
@@ -88,21 +103,28 @@ export default function MentalCalculatorPage() {
     }
   });
   useEffect(() => {
-    if (!question || !session || session.mode === "tranquilo") return;
+    if (!question || !session || result?.correct || session.mode === "tranquilo") return;
     const tick = () => setRemaining(Math.max(0, (question.deadline - Date.now()) / 1000));
     tick(); const timer = window.setInterval(tick, 100); return () => window.clearInterval(timer);
-  }, [question, session]);
+  }, [question, session, result]);
   useEffect(() => {
-    if (!question || !session || !question.time_limit || remaining > 0 || timeoutSent.current || busy) return;
+    const actualRemaining = question ? (question.deadline - Date.now()) / 1000 : 0;
+    if (question && !result?.correct && question.time_limit > 0 && actualRemaining > 0 && actualRemaining <= 3 && warnedQuestion.current !== question.started_at) {
+      warnedQuestion.current = question.started_at;
+      sounds.play("warning");
+    }
+  }, [question, remaining, sounds, result]);
+  useEffect(() => {
+    if (!question || !session || result?.correct || !question.time_limit || remaining > 0 || timeoutSent.current || busy) return;
     const delay = Math.max(0, question.deadline - Date.now()) + 300;
     const timer = window.setTimeout(() => { timeoutSent.current = true; void submit(false, true); }, delay);
     return () => window.clearTimeout(timer);
   });
   useEffect(() => {
-    if (!result?.correct || !session || session.finished) return;
-    const timer = window.setTimeout(() => { setBusy(true); void next(session.id).catch(() => { setNextFailed(true); setError("Não foi possível carregar a próxima conta. Tente novamente."); }).finally(() => setBusy(false)); }, levelUp ? 1500 : 700);
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 1300);
     return () => window.clearTimeout(timer);
-  }, [result, session, levelUp]);
+  }, [feedback]);
   const selected = operations.find((item) => item[0] === operation);
   const currentProgress = session ? summary?.progress?.[session.operation] : undefined;
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-6">
@@ -123,7 +145,7 @@ export default function MentalCalculatorPage() {
       {!session && !duel && tab === "diagnostic" && <MentalDiagnostic />}
       {duel && <MentalDuel players={duel} onBack={() => setDuel(null)} />}
       {!session && !duel && tab === "ranking" && <section className={`${card} p-5`}><h2 className="flex items-center gap-2 text-xl font-bold"><Trophy className="text-amber-500" /> Ranking de cálculo</h2><div className="mt-4 flex flex-wrap gap-2"><select aria-label="Modalidade" value={operation} onChange={(e) => setOperation(e.target.value)} className="rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-700">{operations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><select aria-label="Modo" value={mode} onChange={(e) => setMode(e.target.value)} className="rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-700">{modes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></div><div className="mt-4 space-y-2">{ranking.length ? ranking.map((row, index) => <div key={row.user_id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><strong className="w-7 text-slate-500">{index + 1}º</strong><AvatarPreset id={row.user__profile__avatar_preset} className="h-10 w-10" /><span className="flex-1 font-semibold">{row.user__username}</span><span className="text-sm font-bold text-blue-600 dark:text-blue-300">{row.points} acertos</span></div>) : <p className="py-8 text-center text-sm text-slate-500">Nenhuma partida neste ranking ainda.</p>}</div></section>}
-      {session && <MentalGamePanel session={session} operationName={operations.find((item) => item[0] === session.operation)?.[1] ?? session.operation} modeName={modes.find((item) => item[0] === session.mode)?.[1] ?? session.mode} question={question} result={result} input={input} setInput={setInput} remaining={remaining} progress={currentProgress?.correct_in_level ?? 0} levelUp={levelUp} busy={busy} nextFailed={nextFailed} duration={duration} durationRemaining={durationRemaining} customMinutes={customMinutes} setCustomMinutes={setCustomMinutes} setDuration={selectDuration} onSubmit={() => void submit(false, Boolean(question?.time_limit && remaining <= 0))} onLearn={() => void submit(true)} onNext={() => { setBusy(true); void next(session.id).catch(() => { setNextFailed(true); setError("Não foi possível carregar a próxima conta. Tente novamente."); }).finally(() => setBusy(false)); }} onFinish={() => void finish()} onBack={() => { setSession(null); setResult(null); }} />}
+      {session && <MentalGamePanel feedback={feedback} soundEnabled={sounds.enabled} onToggleSound={sounds.toggle} onKeySound={() => sounds.play("key")} session={session} operationName={operations.find((item) => item[0] === session.operation)?.[1] ?? session.operation} modeName={modes.find((item) => item[0] === session.mode)?.[1] ?? session.mode} question={question} result={result} input={input} setInput={setInput} remaining={remaining} progress={currentProgress?.correct_in_level ?? 0} levelUp={levelUp} busy={busy} nextFailed={nextFailed} duration={duration} durationRemaining={durationRemaining} customMinutes={customMinutes} setCustomMinutes={setCustomMinutes} setDuration={selectDuration} onSubmit={() => void submit(false, Boolean(question?.time_limit && remaining <= 0))} onLearn={() => void submit(true)} onNext={() => { setBusy(true); void next(session.id).catch(() => { setNextFailed(true); setError("Não foi possível carregar a próxima conta. Tente novamente."); }).finally(() => setBusy(false)); }} onFinish={() => void finish()} onBack={() => { setSession(null); setResult(null); }} />}
     </div>
   </main>;
 }
