@@ -48,9 +48,9 @@ def financial_report(since, until, *, now=None):
     # This is a present-day snapshot. Historical subscription states cannot be
     # reconstructed reliably from today's one-to-one subscription record.
     active = Subscription.objects.filter(
-        status="active", gateway__in=["stripe", "efi"], provider_status__in=["active", "past_due", "paid"],
+        status="active", gateway__in=["stripe", "efi", "asaas"], provider_status__in=["active", "past_due", "paid"],
         current_period_end__gt=now, price_amount_minor__gt=0, currency="brl",
-    ).filter(Q(gateway="efi") | ~Q(provider_subscription_id=""))
+    ).filter(Q(gateway__in=["efi", "asaas"]) | ~Q(provider_subscription_id=""))
     recurring = active.filter(gateway="stripe", cancel_at_period_end=False, provider_status="active", cycle__in=DIVISORS)
     recurring_count = recurring.count()
     mrr_minor = sum((Decimal(row["minor"]) / DIVISORS[row["cycle"]] for row in

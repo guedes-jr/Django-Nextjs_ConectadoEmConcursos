@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, BookOpen, Check, ChevronDown, CircleHelp, ClipboardCheck, Filter, List, MessageSquare, RotateCcw, Search, StickyNote, X } from "lucide-react";
 import { SupportTextPanel } from "@/components/SupportTextPanel";
 import { QuestionContent } from "@/components/QuestionContent";
@@ -67,7 +68,22 @@ function getErrorMessage(error: unknown) {
 }
 
 export default function QuestionsPage() {
+  return <Suspense fallback={<p>Carregando questões...</p>}><QuestionsRoute /></Suspense>;
+}
+
+function QuestionsRoute() {
   const { me, isLoading: meLoading } = useMe();
+  const params = useSearchParams();
+  const value = params.get("exam");
+  const examId = value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+  if (meLoading || !me) return <p>Carregando questões...</p>;
+  const baseKey = `cq_question_session_v2_${me.id}`;
+  return <QuestionsSession key={`${baseKey}:${params.toString()}`} baseKey={baseKey} examId={examId} />;
+}
+
+function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: number }) {
+  const router = useRouter();
+  const sessionKey = `${baseKey}:${examId ? "exam:" + examId : "general"}`;
   const [questions, setQuestions] = useState<Question[]>([]);
   const [disciplines, setDisciplines] = useState<string[]>([]);
   const [bancas, setBancas] = useState<string[]>([]);
@@ -83,7 +99,6 @@ export default function QuestionsPage() {
   const [banca, setBanca] = useState("");
   const [year, setYear] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [examId, setExamId] = useState<number | undefined>();
   const [queryReady, setQueryReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [restoredSession, setRestoredSession] = useState(false);
@@ -111,16 +126,15 @@ export default function QuestionsPage() {
   const [expandedExplanations, setExpandedExplanations] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    if (hydrated || meLoading || !me) return;
-    const value = new URLSearchParams(window.location.search).get("exam");
+    if (hydrated) return;
     const urlDiscipline = new URLSearchParams(window.location.search).get("discipline");
     const urlProgress = new URLSearchParams(window.location.search).get("progress");
-    const urlExam = value && /^\d+$/.test(value) ? Number(value) : undefined;
     let saved: SavedSession | null = null;
     try {
-      saved = JSON.parse(localStorage.getItem(`cq_question_session_v2_${me.id}`) || "null") as SavedSession | null;
+      // Legacy sessions shared a single key. Restore only in their original scope.
+      saved = JSON.parse(localStorage.getItem(sessionKey) ?? localStorage.getItem(baseKey) ?? "null") as SavedSession | null;
     } catch { /* An invalid saved session should not block the page. */ }
-    if (saved && (!urlExam || saved.examId === urlExam)) {
+    if (saved && saved.examId === examId) {
       setRestoredSession(true);
       const restoredPageSize = saved.pageSize && PAGE_SIZE_OPTIONS.includes(saved.pageSize as (typeof PAGE_SIZE_OPTIONS)[number])
         ? saved.pageSize
@@ -144,7 +158,6 @@ export default function QuestionsPage() {
       setSimulationResults(saved.simulationResults || {});
       setSimulationFinished(Boolean(saved.simulationFinished));
     }
-    setExamId(urlExam ?? saved?.examId);
     if (urlDiscipline || urlProgress) {
       setPage(1);
       setFocusIndex(0);
@@ -155,18 +168,18 @@ export default function QuestionsPage() {
     }
     setQueryReady(true);
     setHydrated(true);
-  }, [hydrated, me, meLoading]);
+  }, [hydrated, baseKey, sessionKey, examId]);
 
   useEffect(() => {
-    if (!hydrated || !me) return;
+    if (!hydrated) return;
     const snapshot: SavedSession = {
       page, pageSize, search, discipline, banca, year, favoritesOnly, examId, progress, mode,
       focusIndex, focusMode, readingSize, comfortableWidth, selected,
       simulationSelected, results, simulationResults, simulationFinished,
     };
-    try { localStorage.setItem(`cq_question_session_v2_${me.id}`, JSON.stringify(snapshot)); }
+    try { localStorage.setItem(sessionKey, JSON.stringify(snapshot)); }
     catch { /* Studying still works when local storage is full or unavailable. */ }
-  }, [hydrated, me, page, pageSize, search, discipline, banca, year, favoritesOnly, examId, progress, mode, focusIndex, focusMode, readingSize, comfortableWidth, selected, simulationSelected, results, simulationResults, simulationFinished]);
+  }, [hydrated, sessionKey, page, pageSize, search, discipline, banca, year, favoritesOnly, examId, progress, mode, focusIndex, focusMode, readingSize, comfortableWidth, selected, simulationSelected, results, simulationResults, simulationFinished]);
 
   useEffect(() => {
     if (mode === "simulation" && questions.length > 0 && questions.every((question) => simulationResults[question.id])) {
@@ -225,6 +238,7 @@ export default function QuestionsPage() {
       } catch (requestError) {
         if (cancelled) return;
         setQuestions([]);
+        setTotal(0);
         setError(getErrorMessage(requestError));
       } finally {
         if (!cancelled) setLoading(false);
@@ -234,7 +248,7 @@ export default function QuestionsPage() {
       window.clearTimeout(timer);
       cancelled = true;
     };
-  }, [banca, discipline, examId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, search, year]);
+  }, [banca, discipline, examId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, restoredSession, search, year]);
 
   async function submitAnswer(question: Question) {
     const answer = selected[question.id];
@@ -302,9 +316,26 @@ export default function QuestionsPage() {
     setSimulationFinished(false);
   }
 
-  function openExamQuestions(value: number) {
-    setExamId(value);
+  function clearFilters() {
+    if (window.location.search) {
+      const generalKey = `${baseKey}:general`;
+      try {
+        const general = JSON.parse(localStorage.getItem(generalKey) ?? localStorage.getItem(baseKey) ?? "null") as SavedSession | null;
+        if (general && !general.examId) {
+          localStorage.setItem(generalKey, JSON.stringify({...general, page: 1, focusIndex: 0,
+            search: "", discipline: "", banca: "", year: "", favoritesOnly: false, progress: "all", simulationFinished: false}));
+        }
+      } catch { /* Navigation still works without browser storage. */ }
+      router.replace("/questions");
+      return;
+    }
+    setSearch("");
+    setDiscipline("");
     setBanca("");
+    setYear("");
+    setFavoritesOnly(false);
+    setProgress("all");
+    setRestoredSession(false);
     resetToFirstPage();
   }
 
@@ -445,15 +476,17 @@ export default function QuestionsPage() {
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{examId ? "Questões da prova" : "Questões de concursos"}</h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Escolha um tema, responda no seu ritmo e aprenda com o gabarito comentado.</p>
           </div>
-          <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
-            {loading ? "Buscando questões..." : `${total} ${total === 1 ? "questão encontrada" : "questões encontradas"}`}
+          <div role="status" className={error && !loading
+            ? "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+            : "rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200"}>
+            {loading ? "Buscando questões..." : error ? "Não foi possível carregar o total" : `${total} ${total === 1 ? "questão encontrada" : "questões encontradas"}`}
           </div>
         </header>
 
         <section aria-label="Filtros de questões" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_10px_35px_rgba(19,43,87,0.05)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Filter size={18} /></span><div><h2 className="font-bold">Encontre a questão certa</h2><p className="text-xs text-slate-500 dark:text-slate-400">Combine os filtros para focar no que precisa estudar.</p></div></div>
-            <button type="button" onClick={() => { setSearch(""); setDiscipline(""); setBanca(""); setYear(""); setFavoritesOnly(false); setProgress("all"); resetToFirstPage(); }} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><RotateCcw size={14} /> Limpar filtros</button>
+            <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><RotateCcw size={14} /> Limpar filtros</button>
           </div>
           <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Buscar no enunciado
             <span className="relative mt-2 block"><Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" /><input value={search} onChange={(event) => { setSearch(event.target.value); resetToFirstPage(); }} placeholder="Digite uma palavra ou expressão" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-950" /></span>
@@ -486,7 +519,7 @@ export default function QuestionsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
               {restoredSession && <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Sessão retomada</span>}
-              <span>{completedCount} de {questions.length} {mode === "simulation" ? "marcadas" : "respondidas"}</span>
+              <span>{completedCount} de {questions.length} {mode === "simulation" ? "marcadas" : "respondidas"} nesta página</span>
             </div>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-label="Progresso nesta página" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={questions.length || 1}><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${questions.length ? (completedCount / questions.length) * 100 : 0}%` }} /></div>
@@ -538,7 +571,6 @@ export default function QuestionsPage() {
                       examId !== null ? (
                         <Link
                           href={`/questions?exam=${examId}`}
-                          onClick={() => openExamQuestions(examId)}
                           className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:underline dark:text-slate-400"
                         >
                           {examDescription} <ArrowRight size={13} />

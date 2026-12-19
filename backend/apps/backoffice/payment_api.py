@@ -14,7 +14,7 @@ from .permissions import SuperuserAccess
 
 
 class ConfigurationInput(serializers.Serializer):
-    gateway = serializers.ChoiceField(choices=["efi", "stripe"])
+    gateway = serializers.ChoiceField(choices=["efi", "stripe", "asaas"])
     enabled = serializers.BooleanField()
     sandbox = serializers.BooleanField()
     notification_url = serializers.URLField(max_length=600, allow_blank=True)
@@ -25,7 +25,7 @@ class ConfigurationInput(serializers.Serializer):
 def public(config):
     return {key: config[key] for key in ["source", "gateway", "enabled", "sandbox", "notification_url"]} | {
         "has_client_id": bool(config["client_id"]), "has_client_secret": bool(config["client_secret"]),
-        "methods": ["pix", "boleto", "credit_card"], "renewal": "manual",
+        "methods": ["pix", "credit_card"] if config["gateway"] == "asaas" else ["pix", "boleto", "credit_card"], "renewal": "manual",
     }
 
 
@@ -37,6 +37,9 @@ def payment_configuration(request):
     serializer = ConfigurationInput(data=request.data)
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
+    if data["gateway"] == "asaas" and data["enabled"]:
+        from apps.billing.asaas import check_config
+        check_config()
     with transaction.atomic():
         # Serialize settings updates on a stable singleton.
         fallback = current()

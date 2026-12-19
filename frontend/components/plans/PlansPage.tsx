@@ -45,18 +45,18 @@ export default function PlansPage() {
       .catch(() => setMessage("Não foi possível carregar os planos agora."));
   }, []);
 
-  async function choose(plan: Plan) {
+  async function choose(plan: Pick<Plan, "key">, selectedCycle = cycle) {
     setLoadingPlan(plan.key);
     setMessage(null);
     try {
-      const result = await selectPlan(plan.key, cycle);
+      const result = await selectPlan(plan.key, selectedCycle);
       setSubscription(result.subscription);
       setMessage(result.detail ?? "Plano atualizado com sucesso.");
       if (result.checkout_url) {
         const url = new URL(result.checkout_url);
         const allowed = result.checkout_gateway === "efi"
           ? ["pagamento.gerencianet.com.br", "pagamento.efipay.com.br"]
-          : ["checkout.stripe.com"];
+          : result.checkout_gateway === "asaas" ? ["asaas.com", "sandbox.asaas.com"] : ["checkout.stripe.com"];
         if (url.protocol === "https:" && allowed.includes(url.hostname) && !url.username && !url.password && (!url.port || url.port === "443")) window.location.assign(url.href);
         else setMessage("Endereço de checkout inválido. Contate o suporte.");
       }
@@ -116,6 +116,8 @@ export default function PlansPage() {
           {subscription ? <dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Plano ativo</dt><dd className="mt-1 font-semibold">{subscription.plan.name}</dd></div><div><dt className="text-xs text-slate-500">Ativado em</dt><dd className="mt-1 font-semibold">{subscription.activated_at ? new Date(subscription.activated_at).toLocaleDateString("pt-BR") : "Aguardando ativação"}</dd></div><div><dt className="text-xs text-slate-500">Status</dt><dd className="mt-1 font-semibold">{subscription.cancel_at_period_end ? "Encerramento agendado" : statusLabel[subscription.status]}</dd></div></dl> : <p className="mt-2 text-slate-600 dark:text-slate-300">Você ainda não possui uma assinatura contratada.</p>}
           {subscription?.current_period_end && <p className="mt-3 text-slate-600 dark:text-slate-300">Período atual até {new Date(subscription.current_period_end).toLocaleDateString("pt-BR")}.</p>}
           {subscription?.cancel_at_period_end && <p className="mt-2 text-slate-600 dark:text-slate-300">A renovação automática foi cancelada.</p>}
+          {subscription?.gateway === "asaas" && <p className="mt-2">Renovação por Pix ou cartão de crédito, sem débito automático.</p>}
+          {subscription?.asaas_pending && <button type="button" disabled={busy} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => void choose({key: subscription.plan.slug as Plan["key"]}, subscription.cycle)}>Pagar renovação pelo Asaas</button>}
           {subscription?.gateway === "efi" && <p className="mt-2">Pagamento por Pix, boleto ou cartão na Efí. Sem renovação automática: ao terminar o período, faça uma nova compra.</p>}
           {subscription?.provider_status === "past_due" && <p className="mt-2">A renovação está com pagamento pendente.</p>}
           <div className="mt-4 flex flex-wrap gap-4">

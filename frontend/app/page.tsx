@@ -21,11 +21,29 @@ import {
   ScrollText,
   Sparkles,
   Trophy,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
+import { AvatarPreset } from "@/components/profile/AvatarPreset";
 import { listPlans, type ApiPlan } from "@/lib/plans";
+import { useMe, type Me } from "@/lib/useMe";
 import { formatBRL } from "@/utils/format";
+
+function LandingAvatar({ me }: { me: Me }) {
+  const photo = me.use_preset_as_profile ? null : me.avatar || me.social_avatar;
+  return (
+    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-800 ring-2 ring-white/40">
+      {photo ? (
+        <Image src={photo} alt="" width={32} height={32} className="h-8 w-8 object-cover" unoptimized />
+      ) : me.avatar_preset ? (
+        <AvatarPreset id={me.avatar_preset} className="h-8 w-8 text-lg" />
+      ) : (
+        <UserRound size={17} aria-hidden="true" />
+      )}
+    </span>
+  );
+}
 
 const resources = [
   [
@@ -145,6 +163,8 @@ export default function LandingPage() {
   const [plansError, setPlansError] = useState(false);
   const [plansRequest, setPlansRequest] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { me } = useMe();
+  const firstName = me ? me.first_name?.trim().split(/\s+/)[0] || me.username : "";
 
   useEffect(() => {
     let active = true;
@@ -207,12 +227,28 @@ export default function LandingPage() {
             </a>
           </nav>
           <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-amber-300"
-            >
-              Entrar <ArrowRight size={15} />
-            </Link>
+            {me ? (
+              <Link
+                href="/dashboard"
+                aria-label={`Ir para o painel de ${firstName}`}
+                className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 py-1 pl-1 pr-3 text-sm transition hover:bg-white/20"
+              >
+                <LandingAvatar me={me} />
+                <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+                  <span className="max-w-[10rem] truncate text-xs text-blue-100">Olá, {firstName}</span>
+                  <span className="font-bold text-amber-300">Ir para o painel</span>
+                </span>
+                <span className="font-bold sm:hidden">Painel</span>
+                <ArrowRight size={15} className="text-amber-300" aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-amber-300"
+              >
+                Entrar <ArrowRight size={15} />
+              </Link>
+            )}
             <button
               type="button"
               aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
@@ -243,11 +279,11 @@ export default function LandingPage() {
                 </a>
               ))}
               <Link
-                href="/register"
+                href={me ? "/dashboard" : "/register"}
                 onClick={() => setMobileMenuOpen(false)}
                 className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 px-4 py-3 text-sm font-bold transition hover:bg-white/10"
               >
-                Criar conta <ArrowRight size={16} />
+                {me ? "Ir para o painel" : "Criar conta"} <ArrowRight size={16} />
               </Link>
             </div>
           </nav>
@@ -539,10 +575,10 @@ export default function LandingPage() {
                       </p>
                     )}
                     <Link
-                      href="/register"
+                      href={me ? (isFree ? "/dashboard" : "/plans") : "/register"}
                       className="mt-7 inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
                     >
-                      {isFree ? "Criar conta" : "Escolher plano"}{" "}
+                      {isFree ? (me ? "Ir para o painel" : "Criar conta") : "Escolher plano"}{" "}
                       <ArrowRight size={15} className="ml-2" />
                     </Link>
                   </article>
@@ -582,10 +618,10 @@ export default function LandingPage() {
               </li>
             </ul>
             <Link
-              href="/register"
+              href={me ? "/dashboard" : "/register"}
               className="mt-8 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
             >
-              Experimentar a plataforma <ArrowRight size={16} />
+              {me ? "Continuar estudando" : "Experimentar a plataforma"} <ArrowRight size={16} />
             </Link>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-lg">
@@ -679,8 +715,8 @@ export default function LandingPage() {
             plataforma completa para estudar melhor.
           </p>
           <div className="cta-premium-actions">
-            <Link href="/register" className="cta-premium-btn primary">
-              Acessar a plataforma <ArrowRight size={17} />
+            <Link href={me ? "/dashboard" : "/register"} className="cta-premium-btn primary">
+              {me ? "Ir para o painel" : "Acessar a plataforma"} <ArrowRight size={17} />
             </Link>
             <a href="#planos" className="cta-premium-btn secondary">
               Ver planos
@@ -817,12 +853,25 @@ export default function LandingPage() {
           <div>
             <h3 className="font-bold text-slate-900">Acesso</h3>
             <div className="mt-4 grid gap-3 text-sm text-slate-600">
-              <Link href="/login" className="hover:text-blue-600">
-                Entrar
-              </Link>
-              <Link href="/register" className="hover:text-blue-600">
-                Criar conta
-              </Link>
+              {me ? (
+                <>
+                  <Link href="/dashboard" className="hover:text-blue-600">
+                    Meu painel
+                  </Link>
+                  <Link href="/profile" className="hover:text-blue-600">
+                    Meu perfil
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="hover:text-blue-600">
+                    Entrar
+                  </Link>
+                  <Link href="/register" className="hover:text-blue-600">
+                    Criar conta
+                  </Link>
+                </>
+              )}
               <Link href="/plans" className="hover:text-blue-600">
                 Planos no sistema
               </Link>

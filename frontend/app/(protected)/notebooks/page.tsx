@@ -82,8 +82,8 @@ export default function NotebooksPage() {
       const item = await createNotebook(createTitle.trim());
       setNotebooks((current) => [item, ...current]);
       setCreateTitle("");
-    } catch {
-      setError("Não foi possível criar o caderno.");
+    } catch (err) {
+      setError((err as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? "Não foi possível criar o caderno.");
     } finally {
       setCreating(false);
     }

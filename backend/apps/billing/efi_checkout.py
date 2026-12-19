@@ -41,14 +41,18 @@ def validate_charge(attempt, charge):
 
 def apply_charge(attempt, charge, *, paid_at=None):
     validate_charge(attempt, charge)
+    apply_prepaid(attempt, charge.get("status"), paid_at=paid_at)
+
+
+def apply_prepaid(attempt, state, *, paid_at=None):
     if attempt.sandbox and not settings.DEBUG:
         raise GatewayUnavailable("Uma cobrança de homologação não pode liberar acesso em produção.")
-    state = charge.get("status")
+    provider = attempt.gateway
     with transaction.atomic():
         lock_user(attempt.user_id)
         attempt.refresh_from_db()
         sub = Subscription.objects.filter(user_id=attempt.user_id).first()
-        invoice = f"efi:{'sandbox' if attempt.sandbox else 'live'}:{attempt.price_id}:{attempt.session_id}"
+        invoice = f"{provider}:{'sandbox' if attempt.sandbox else 'live'}:{attempt.price_id}:{attempt.session_id}"
         if state == "paid":
             # A stale paid event must never undo a recorded reversal.
             if PaymentEvent.objects.filter(event_id=invoice + ":reversed").exists():
@@ -56,13 +60,19 @@ def apply_charge(attempt, charge, *, paid_at=None):
             receipt = PaymentEvent.objects.filter(invoice_id=invoice, type__in=["payment.succeeded", "subscription.renewed"]).first()
             if not receipt:
                 start = timezone.now()
-                end = period_end(start, attempt.cycle)
+                end = period_end(timezone.localtime(start), attempt.cycle)
                 # A canceled boleto may still be paid later. Preserve newer access
                 # and record the payment for support rather than replace its plan.
                 overlap = bool(sub and sub.status == "active" and sub.current_period_end and sub.current_period_end > start)
+                if (overlap and provider == "asaas" and sub.gateway == provider
+                        and sub.current_period_end == attempt.renewal_for
+                        and sub.plan_id == attempt.plan_id and sub.cycle == attempt.cycle):
+                    start = sub.current_period_end
+                    end = period_end(timezone.localtime(start), attempt.cycle)
+                    overlap = False
                 if not overlap:
                     sub, _ = Subscription.objects.update_or_create(user_id=attempt.user_id, defaults={
-                        "plan_id": attempt.plan_id, "cycle": attempt.cycle, "status": "active", "gateway": "efi",
+                        "plan_id": attempt.plan_id, "cycle": attempt.cycle, "status": "active", "gateway": provider,
                         "checkout_id": str(attempt.pk), "provider_subscription_id": "", "provider_status": "paid",
                         "provider_price_id": "", "price_amount_minor": attempt.amount_minor, "currency": "brl",
                         "current_period_end": end, "cancel_at_period_end": False,
@@ -71,19 +81,21 @@ def apply_charge(attempt, charge, *, paid_at=None):
                     type=PaymentEvent.Type.RENEWED if sub and sub.events.filter(type__in=["payment.succeeded", "subscription.renewed"]).exists() else PaymentEvent.Type.SUCCEEDED,
                     subscription=sub, user_id=attempt.user_id, amount_minor=attempt.amount_minor, currency="brl",
                     plan_slug=attempt.plan.slug, plan_name=attempt.plan.name, billing_cycle=attempt.cycle,
-                    paid_at=paid_at or start, period_start=None if overlap else start, period_end=None if overlap else end)
-                log(action="billing.efi_payment_confirmed", resource_type="billing_checkout", resource_id=attempt.pk,
+                    paid_at=paid_at or timezone.now(), period_start=None if overlap else start, period_end=None if overlap else end)
+                log(action=f"billing.{provider}_payment_confirmed", resource_type="billing_checkout", resource_id=attempt.pk,
                     after={"amount_minor": attempt.amount_minor, "sandbox": attempt.sandbox, "requires_reconciliation": overlap})
             attempt.status = "complete"
             attempt.checkout_url = ""
         elif state in {"refunded", "contested"}:
             PaymentEvent.objects.get_or_create(event_id=invoice + ":reversed", defaults={
                 "type": PaymentEvent.Type.CANCELED, "user_id": attempt.user_id, "subscription": sub})
-            if sub and sub.gateway == "efi" and sub.checkout_id == str(attempt.pk):
+            if sub and sub.gateway == provider and sub.checkout_id == str(attempt.pk):
                 sub.status, sub.provider_status = "canceled", state
-                sub.save(update_fields=["status", "provider_status", "updated_at"])
+                if attempt.renewal_for and attempt.renewal_for > timezone.now():
+                    sub.status, sub.current_period_end = "active", attempt.renewal_for
+                sub.save(update_fields=["status", "provider_status", "current_period_end", "updated_at"])
             attempt.status, attempt.checkout_url = "expired", ""
-            log(action="billing.efi_payment_reversed", resource_type="billing_checkout", resource_id=attempt.pk, after={"status": state})
+            log(action=f"billing.{provider}_payment_reversed", resource_type="billing_checkout", resource_id=attempt.pk, after={"status": state})
         elif attempt.status != "complete":
             if state in TERMINAL:
                 attempt.status, attempt.checkout_url = "expired", ""

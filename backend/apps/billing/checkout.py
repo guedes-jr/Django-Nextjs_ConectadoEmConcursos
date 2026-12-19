@@ -47,6 +47,9 @@ def select_plan(user, plan, cycle, *, request=None):
             raise gateway.GatewayUnavailable("Novas cobranças estão desativadas.")
         pending = pending_checkout(user.pk)
         provider = pending.gateway if pending else config["gateway"]
+        if provider == "asaas":
+            from .asaas import select_plan as asaas_select
+            return asaas_select(user, plan, cycle, minor)
         if provider == "efi":
             from .efi_checkout import select_plan as efi_select
             return efi_select(user, plan, cycle, minor)
@@ -58,7 +61,7 @@ def select_plan(user, plan, cycle, *, request=None):
         attempt = pending_checkout(user.pk)
         if managed(sub):
             raise gateway.BillingConflict("A assinatura atual é gerenciada pelo provedor. Cancele a renovação antes de contratar outro plano após o encerramento.")
-        if sub and sub.gateway in {"stripe", "efi"} and sub.current_period_end and sub.current_period_end > timezone.now() and sub.status == "active":
+        if sub and sub.gateway in {"stripe", "efi", "asaas"} and sub.current_period_end and sub.current_period_end > timezone.now() and sub.status == "active":
             raise gateway.BillingConflict("Aguarde o término do período pago para contratar outro plano.")
         if attempt and (attempt.plan_id != plan.pk or attempt.cycle != cycle or not minor):
             raise gateway.BillingConflict("Há um checkout pendente. Encerre-o antes de escolher outro plano.")
@@ -109,6 +112,9 @@ def expire_checkout(user, *, request=None):
     attempt = pending_checkout(user.pk)
     if not attempt:
         return
+    if attempt.gateway == "asaas":
+        from .asaas import expire
+        return expire(attempt)
     if attempt.gateway == "efi":
         from .efi_checkout import expire
         return expire(attempt)

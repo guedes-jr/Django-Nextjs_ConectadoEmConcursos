@@ -17,6 +17,7 @@ from apps.questions.review import schedule_review
 from apps.questions.visibility import visible
 from apps.questions.serializers import AnswerSerializer, CommentSerializer, ExamSerializer, NoteSerializer, QuestionSerializer, ReportSerializer, SimulationTemplateSerializer, SupportTextSerializer
 from apps.billing.services import capabilities_for
+from apps.questions import limits
 from apps.workspace.models import SimulationRun
 
 
@@ -150,12 +151,10 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"])
     def answer(self, request, pk=None):
         question = self.get_object()
-        limit = capabilities_for(request.user)["questions_daily"]
-        if limit is not None and UserAnswer.objects.filter(
-            user=request.user, created_at__date=timezone.localdate()
-        ).count() >= limit:
+        remaining = limits.remaining_today(request.user)
+        if remaining == 0 and limits.new_question_ids(request.user, [question.id]):
             return Response(
-                {"detail": f"Limite diário de {limit} questões atingido para seu plano."},
+                {"detail": limits.limit_message(request.user), "code": "plan_limit"},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
         serializer = AnswerSerializer(data=request.data, context={"question": question})
@@ -185,6 +184,12 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
         if time_limit is not None:
             if not isinstance(time_limit, int) or not 1 <= time_limit <= 180:
                 return Response({"detail": "Tempo limite inválido."}, status=status.HTTP_400_BAD_REQUEST)
+        if full_exam and not capabilities_for(request.user)["full_exam"]:
+            return Response(
+                {"detail": "O simulado da prova completa está disponível nos planos pagos. Assine um plano para continuar.", "code": "plan_limit"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        remaining = limits.remaining_today(request.user)
 
         queryset = visible()
         discipline = str(data.get("discipline") or "").strip()
@@ -219,6 +224,9 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
                 count = 0
             if not 1 <= count <= 100:
                 return Response({"detail": "Informe a quantidade de questões (1 a 100)."}, status=status.HTTP_400_BAD_REQUEST)
+            if remaining is not None and count > remaining:
+                detail = limits.limit_message(request.user) if remaining == 0 else f"Seu plano permite mais {remaining} questões novas hoje. Reduza a quantidade ou assine um plano."
+                return Response({"detail": detail, "code": "plan_limit", "remaining": remaining}, status=status.HTTP_429_TOO_MANY_REQUESTS)
             pool = list(queryset.order_by("id").values_list("id", flat=True))
             if len(pool) < count:
                 return Response({"detail": f"Apenas {len(pool)} questões disponíveis com esses critérios."}, status=status.HTTP_400_BAD_REQUEST)
@@ -311,11 +319,9 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             serializer.is_valid(raise_exception=True)
             validated.append((question, serializer.validated_data["selected_answer"]))
         with transaction.atomic():
-            limit = capabilities_for(request.user)["questions_daily"]
-            if limit is not None and UserAnswer.objects.filter(
-                user=request.user, created_at__date=timezone.localdate()
-            ).count() + len(validated) > limit:
-                return Response({"detail": f"Limite diário de {limit} questões atingido para seu plano."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+            remaining = limits.remaining_today(request.user)
+            if remaining is not None and len(limits.new_question_ids(request.user, [q.id for q, _ in validated])) > remaining:
+                return Response({"detail": limits.limit_message(request.user), "code": "plan_limit"}, status=status.HTTP_429_TOO_MANY_REQUESTS)
             results = []
             for question, selected in validated:
                 answer = UserAnswer.objects.create(

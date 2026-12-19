@@ -68,6 +68,20 @@ class QuestionWorkbenchTests(TestCase):
         self.assertEqual(event.before["rejection_reason"],"Gabarito incorreto")
         self.assertEqual(self.client.post(url,payload,format="json").status_code,409)
 
+    def test_correct_pending_question_keeps_it_pending(self):
+        question=self.question(1)
+        question.statement="[[image:https://example.com/enunciado.png]]";question.save()
+        url="/api/backoffice/content/questions/revise-rejected/"
+        payload={"id":question.id,"updated_at":question.updated_at.isoformat(),"statement":"Enunciado transcrito","options":["Primeira","Segunda"],"correct_answer":1}
+        response=self.client.post(url,payload,format="json")
+        self.assertEqual(response.status_code,200)
+        question.refresh_from_db()
+        self.assertEqual((question.status,question.statement,question.correct_answer),("pending","Enunciado transcrito",1))
+        self.assertEqual(AuditEvent.objects.get(action="question.content_edited",resource_id=str(question.id)).context["source"],"pending_review")
+        self.assertFalse(AuditEvent.objects.filter(action="question.reopened",resource_id=str(question.id)).exists())
+        approved=self.question(2,"approved")
+        self.assertEqual(self.client.post(url,{**payload,"id":approved.id,"updated_at":approved.updated_at.isoformat()},format="json").status_code,409)
+
     def test_correct_rejected_question_rejects_stale_version(self):
         question=self.question(1,"rejected")
         version=question.updated_at.isoformat()

@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from allauth.socialaccount.models import SocialAccount
+from apps.billing.services import UPGRADE_HINT, capabilities_for
 from apps.questions.models import Exam, Question, QuestionNote, UserAnswer
 from apps.questions.visibility import visible
 from .models import CommunityPost, ExamSubmission, Flashcard, Notebook, SimulationRun
@@ -33,6 +34,9 @@ def notebooks(request):
     title = str(request.data.get("title", "")).strip()
     if not 1 <= len(title) <= 120:
         return Response({"title": "Informe um título com até 120 caracteres."}, status=400)
+    limit = capabilities_for(request.user)["notebooks_max"]
+    if limit is not None and Notebook.objects.filter(user=request.user).count() >= limit:
+        return Response({"detail": f"Seu plano permite até {limit} cadernos. {UPGRADE_HINT}", "code": "plan_limit"}, status=403)
     return Response(_notebook(Notebook.objects.create(user=request.user, title=title)), status=201)
 
 
@@ -84,6 +88,9 @@ def flashcards(request):
     discipline = str(request.data.get("discipline", "")).strip()
     if not front or len(front) > 500 or not back or len(back) > 5000 or len(discipline) > 100:
         return Response({"detail": "Preencha frente e verso; a frente aceita até 500 caracteres."}, status=400)
+    limit = capabilities_for(request.user)["flashcards_max"]
+    if limit is not None and Flashcard.objects.filter(user=request.user).count() >= limit:
+        return Response({"detail": f"Seu plano permite até {limit} flashcards. {UPGRADE_HINT}", "code": "plan_limit"}, status=403)
     item = Flashcard.objects.create(user=request.user, front=front, back=back, discipline=discipline)
     return Response(_flashcard(item), status=201)
 

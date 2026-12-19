@@ -4,6 +4,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 from apps.questions.models import Exam, Question, OfficialExamDocument, OfficialExamPortal
 from apps.workspace.models import SimulationRun
+from apps.billing.models import Plan, Subscription
 from .models import Concurso, ConcursoResource
 
 
@@ -14,6 +15,7 @@ class ConcursoHubTests(TestCase):
         self.editor.groups.add(Group.objects.get(name='Editor'))
         self.client = APIClient()
         self.client.force_authenticate(self.student)
+        Subscription.objects.update_or_create(user=self.student, defaults={'plan': Plan.objects.get(slug='avancado'), 'status': 'active', 'gateway': 'local', 'current_period_end': None})
         self.contest = Concurso.objects.create(source='manual', external_id='hub', title='Concurso integrado', official_url='https://example.test/concurso')
         self.exam = Exam.objects.create(title='Prova integrada', banca='FCC', year=2026, concurso=self.contest)
         self.other_exam = Exam.objects.create(title='Outro cargo', banca='FCC', year=2026, concurso=self.contest)

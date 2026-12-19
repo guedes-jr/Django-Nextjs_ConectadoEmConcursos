@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { http } from "@/lib/http";
 import { adminError } from "@/components/admin/useAdminListing";
 
-type Configuration = { source: string; gateway: "efi" | "stripe"; enabled: boolean; sandbox: boolean; notification_url: string; has_client_id: boolean; has_client_secret: boolean };
+type Configuration = { source: string; gateway: "efi" | "stripe" | "asaas"; enabled: boolean; sandbox: boolean; notification_url: string; has_client_id: boolean; has_client_secret: boolean };
 const initial: Configuration = { source: "environment", gateway: "efi", enabled: false, sandbox: true, notification_url: "", has_client_id: false, has_client_secret: false };
 const endpoint = "/api/backoffice/settings/payments/";
 const inputClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-transparent px-3";
@@ -48,8 +48,9 @@ export default function PaymentSettingsPage() {
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}
     {loaded && <form onSubmit={save} className="min-w-0 space-y-5 rounded-xl border bg-white p-5 dark:bg-slate-900">
       <p className="text-sm text-slate-500">Origem: {config.source === "admin" ? "configuração do painel" : "variáveis de ambiente"}. Credenciais salvas são criptografadas e não voltam a ser exibidas.</p>
-      <label htmlFor="payment-provider" className="block text-sm font-medium">Provedor para novas compras</label><select id="payment-provider" value={config.gateway} onChange={e => setConfig({ ...config, gateway: e.target.value as Configuration["gateway"] })} className={inputClass}><option value="efi">Efí / Gerencianet</option><option value="stripe">Stripe (configurada pelo ambiente)</option></select>
+      <label htmlFor="payment-provider" className="block text-sm font-medium">Provedor para novas compras</label><select id="payment-provider" value={config.gateway} onChange={e => setConfig({ ...config, gateway: e.target.value as Configuration["gateway"] })} className={inputClass}><option value="efi">Efí / Gerencianet</option><option value="asaas">Asaas (Pix e cartão)</option><option value="stripe">Stripe (configurada pelo ambiente)</option></select>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={config.enabled} onChange={e => setConfig({ ...config, enabled: e.target.checked })}/>Habilitar novas cobranças</label>
+      {config.gateway === "asaas" && <p className="rounded-lg border p-4 text-sm">Asaas usa as credenciais do ambiente. Configure o webhook em /api/billing/asaas/webhook/. A cobrança avulsa fica disponível três dias antes do vencimento, sem débito automático.</p>}
       <fieldset className="min-w-0 space-y-4 rounded-lg border p-4"><legend className="px-2 font-semibold">Efí — Pix, boleto e cartão</legend>
         <label htmlFor="payment-environment" className="block text-sm font-medium">Ambiente</label><select id="payment-environment" value={config.sandbox ? "sandbox" : "production"} onChange={e => setConfig({ ...config, sandbox: e.target.value === "sandbox" })} className={inputClass}><option value="sandbox">Homologação</option><option value="production">Produção</option></select>
         <p className="text-xs text-slate-500">Use credenciais da API Cobranças do ambiente selecionado. Homologação permite testar a conexão; compras de teste são aceitas apenas no ambiente de desenvolvimento.</p>

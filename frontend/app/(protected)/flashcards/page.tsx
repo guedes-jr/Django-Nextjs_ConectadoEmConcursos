@@ -95,8 +95,8 @@ export default function FlashcardsPage() {
       setBack("");
       setDiscipline("");
       notify("success", "Cartão criado com sucesso.");
-    } catch {
-      notify("error", "Não foi possível criar o cartão. Preencha frente e verso.");
+    } catch (err) {
+      notify("error", (err as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? "Não foi possível criar o cartão. Preencha frente e verso.");
     } finally {
       setCreating(false);
     }

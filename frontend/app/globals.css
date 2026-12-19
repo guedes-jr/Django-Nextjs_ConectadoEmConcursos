@@ -1183,3 +1183,11 @@ html.dark .admin-content textarea::placeholder { color: #94a3b8; }
 .dark .reference-topbar > div > nav > a:hover, .dark .reference-topbar > div > nav > button:hover { background: #24334c; color: #fff; }
 .dark .reference-topbar > div > nav > .bg-blue-800, .dark .reference-topbar > div > nav > .bg-blue-800:hover { background: #263d66; color: #dbeafe; }
 .dashboard-page .dashboard-hero { background: linear-gradient(115deg, #102c91, #225be1); }
+.question-rich-content h1 { font-size: 1.5em; font-weight: 700; }
+.question-rich-content h2 { font-size: 1.3em; font-weight: 700; }
+.question-rich-content h3 { font-size: 1.15em; font-weight: 700; }
+.question-rich-content ul { list-style: disc; padding-left: 1.5em; }
+.question-rich-content ol { list-style: decimal; padding-left: 1.5em; }
+.question-rich-content blockquote { border-left: 3px solid #94a3b8; padding-left: 1em; margin-block: 0.5em; }
+.question-rich-content pre { white-space: pre-wrap; font-family: monospace; }
+.question-rich-content img { max-width: 100%; height: auto; }

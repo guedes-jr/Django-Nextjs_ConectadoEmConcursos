@@ -7,6 +7,11 @@ from datetime import timedelta
 
 from apps.questions.models import Comment, ErrorReport, Exam, Favorite, Question, QuestionNote, QuestionReview, SimulationTemplate, UserAnswer
 from apps.workspace.models import SimulationRun
+from apps.billing.models import Plan, Subscription
+
+
+def subscribe(user, slug="avancado"):
+    return Subscription.objects.update_or_create(user=user, defaults={"plan": Plan.objects.get(slug=slug), "status": Subscription.Status.ACTIVE, "gateway": Subscription.Gateway.LOCAL, "current_period_end": None})[0]
 
 
 class QuestionAPITests(TestCase):
@@ -130,32 +135,65 @@ class QuestionAPITests(TestCase):
         self.assertEqual(UserAnswer.objects.filter(user=self.user).count(), 2)
         self.assertEqual(QuestionReview.objects.filter(user=self.user).count(), 2)
 
-    def test_simulation_respects_daily_limit_without_partial_save(self):
-        UserAnswer.objects.bulk_create([
-            UserAnswer(user=self.user, question=self.question, selected_answer=1, is_correct=True)
-            for _ in range(19)
-        ])
-        other = Question.objects.create(
+    def _new_questions(self, total):
+        return [Question.objects.create(
             discipline="Matemática", banca="FGV", year=2024,
-            statement="Outra questão", options=["A", "B"], correct_answer=0,
+            statement=f"Outra questão {index}", options=["A", "B"], correct_answer=0,
             status=Question.Status.APPROVED,
-        )
+        ) for index in range(total)]
+
+    def test_simulation_respects_daily_limit_without_partial_save(self):
+        answered = self._new_questions(4)
+        UserAnswer.objects.bulk_create([
+            UserAnswer(user=self.user, question=question, selected_answer=0, is_correct=True)
+            for question in answered
+        ])
+        others = self._new_questions(2)
         response = self.client.post("/api/questions/submit-simulation/", {"answers": [
-            {"question_id": self.question.id, "selected_answer": 1},
-            {"question_id": other.id, "selected_answer": 0},
+            {"question_id": question.id, "selected_answer": 0} for question in others
         ]}, format="json")
         self.assertEqual(response.status_code, 429)
-        self.assertEqual(UserAnswer.objects.filter(user=self.user).count(), 19)
+        self.assertEqual(response.data["code"], "plan_limit")
+        self.assertEqual(UserAnswer.objects.filter(user=self.user).count(), 4)
+        # Questões já respondidas não consomem o limite.
+        response = self.client.post("/api/questions/submit-simulation/", {"answers": [
+            {"question_id": answered[0].id, "selected_answer": 0}, {"question_id": others[0].id, "selected_answer": 0},
+        ]}, format="json")
+        self.assertEqual(response.status_code, 201)
 
-    def test_free_plan_daily_question_limit_is_enforced(self):
-        UserAnswer.objects.bulk_create([
-            UserAnswer(user=self.user, question=self.question, selected_answer=1, is_correct=True)
-            for _ in range(20)
-        ])
+    def test_free_plan_daily_question_limit_counts_distinct_new_questions(self):
+        answered = self._new_questions(5)
+        for question in answered:
+            UserAnswer.objects.bulk_create([
+                UserAnswer(user=self.user, question=question, selected_answer=0, is_correct=True) for _ in range(3)
+            ])
         response = self.client.post(
             f"/api/questions/{self.question.id}/answer/", {"selected_answer": 1}, format="json"
         )
         self.assertEqual(response.status_code, 429)
+        self.assertIn("5 questões novas", response.data["detail"])
+        response = self.client.post(
+            f"/api/questions/{answered[0].id}/answer/", {"selected_answer": 0}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+    def test_questions_answered_on_previous_days_do_not_count_today(self):
+        old = self._new_questions(5)
+        UserAnswer.objects.bulk_create([UserAnswer(user=self.user, question=q, selected_answer=0, is_correct=True) for q in old])
+        UserAnswer.objects.filter(user=self.user).update(created_at=timezone.now() - timedelta(days=1))
+        response = self.client.post(
+            f"/api/questions/{self.question.id}/answer/", {"selected_answer": 1}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+    def test_paid_plan_has_no_daily_question_limit(self):
+        subscribe(self.user, "padrao")
+        answered = self._new_questions(6)
+        UserAnswer.objects.bulk_create([UserAnswer(user=self.user, question=q, selected_answer=0, is_correct=True) for q in answered])
+        response = self.client.post(
+            f"/api/questions/{self.question.id}/answer/", {"selected_answer": 1}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
 
     def test_favorite_is_toggled(self):
         url = f"/api/questions/{self.question.id}/favorite/"
@@ -332,6 +370,7 @@ class SimulationSessionTests(TestCase):
         )
         self.client = APIClient()
         self.client.force_authenticate(self.user)
+        subscribe(self.user)
 
     def start(self, **overrides):
         data = {"discipline": "Português", "banca": "CEBRASPE", "year": 2025, "exam_ids": [self.exam.id], "count": 3}
@@ -376,6 +415,23 @@ class SimulationSessionTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertIn("Apenas 5 questões", resp.data["detail"])
         self.assertFalse(SimulationRun.objects.filter(user=self.user).exists())
+
+    def test_free_plan_cannot_start_full_exam(self):
+        Subscription.objects.filter(user=self.user).delete()
+        resp = self.start(full_exam=True, count=None)
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.data["code"], "plan_limit")
+        self.assertFalse(SimulationRun.objects.filter(user=self.user).exists())
+
+    def test_free_plan_simulation_count_is_capped_by_remaining_quota(self):
+        Subscription.objects.filter(user=self.user).delete()
+        self.client.post("/api/questions/submit-simulation/", {"answers": [
+            {"question_id": q.id, "selected_answer": 0} for q in self.questions[:3]
+        ]}, format="json")
+        resp = self.start(count=3)
+        self.assertEqual(resp.status_code, 429)
+        self.assertEqual(resp.data["remaining"], 2)
+        self.assertEqual(self.start(count=2).status_code, 201)
 
     def test_start_validates_count_range(self):
         self.assertEqual(self.start(count=0).status_code, 400)

@@ -21,6 +21,14 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     access_active = serializers.SerializerMethodField()
     activated_at = serializers.SerializerMethodField()
 
+    asaas_pending = serializers.SerializerMethodField()
+
+    def get_asaas_pending(self, sub):
+        from .models import BillingCheckout
+        return bool(sub.gateway == "asaas" and sub.current_period_end and BillingCheckout.objects.filter(
+            user_id=sub.user_id, gateway="asaas", plan=sub.plan, renewal_for=sub.current_period_end,
+            status__in=["open", "expired", "creating"]).exists())
+
     def get_access_active(self, sub):
         from django.utils import timezone
         return sub.status == "active" and (sub.current_period_end > timezone.now() if sub.current_period_end else sub.gateway == "local")
@@ -33,7 +41,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Subscription
-        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "created_at", "updated_at", "activated_at"]
+        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "created_at", "updated_at", "activated_at"]
 
 
 class SubscribeSerializer(serializers.Serializer):

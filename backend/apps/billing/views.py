@@ -12,6 +12,25 @@ from .stripe_gateway import verify_event
 from .webhooks import process_event
 
 
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([permissions.AllowAny])
+def asaas_webhook(request):
+    from secrets import compare_digest
+    from django.conf import settings
+    from .asaas import notify
+    token = settings.ASAAS_WEBHOOK_TOKEN
+    if len(token) < 32 or token == settings.ASAAS_API_KEY or not compare_digest(
+            token.encode(), request.headers.get("asaas-access-token", "").encode()):
+        return Response(status=403)
+    if len(request.body) > 262144:
+        return Response(status=413)
+    if not isinstance(request.data, dict):
+        raise ValidationError("Evento inválido.")
+    notify(request.data)
+    return Response({"received": True})
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def plans(request):

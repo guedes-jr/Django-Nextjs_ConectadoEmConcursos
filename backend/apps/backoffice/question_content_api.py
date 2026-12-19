@@ -576,8 +576,10 @@ def questions_revise_rejected(request):
     question = Question.objects.select_for_update().filter(pk=ids[0]).first()
     if not question:
         return Response({"detail": "Questão não encontrada."}, status=404)
-    if question.status != Question.Status.REJECTED or _stale(request, question):
-        return Response({"detail": "A questão foi alterada ou não está mais rejeitada. Recarregue antes de salvar.", "code": "stale"}, status=409)
+    # Pendentes também podem ser corrigidas (ex.: enunciado importado como imagem).
+    if question.status not in {Question.Status.PENDING, Question.Status.REJECTED} or _stale(request, question):
+        return Response({"detail": "A questão foi alterada ou não está mais em revisão. Recarregue antes de salvar.", "code": "stale"}, status=409)
+    was_rejected = question.status == Question.Status.REJECTED
     statement, options, answer = request.data.get("statement"), request.data.get("options"), request.data.get("correct_answer")
     errors = {}
     if not isinstance(statement, str) or not statement.strip():
@@ -596,8 +598,9 @@ def questions_revise_rejected(request):
     question.save(update_fields=["statement", "options", "correct_answer", "content_hash", "updated_at"])
     from apps.questions.ingest.pipeline import refresh_stem_index
     refresh_stem_index(question)
-    audit_log(request, action="question.content_edited", resource_type="question", resource_id=question.id, before=before, after={name: getattr(question, name) for name in before}, context={"source": "rejected_review"})
-    moderation.reopen(question, request.user, request=request)
+    audit_log(request, action="question.content_edited", resource_type="question", resource_id=question.id, before=before, after={name: getattr(question, name) for name in before}, context={"source": "rejected_review" if was_rejected else "pending_review"})
+    if was_rejected:
+        moderation.reopen(question, request.user, request=request)
     return Response({"results": [_question_payload(question, [])]})
 
 

@@ -1,7 +1,8 @@
 from django.urls import path
-from .views import cancel, expire, plans, stripe_webhook, subscription, efi_notification
+from .views import asaas_webhook, cancel, expire, plans, stripe_webhook, subscription, efi_notification
 
 urlpatterns = [
+    path("billing/asaas/webhook/", asaas_webhook),
     path("billing/efi/notifications/", efi_notification),
     path("plans/", plans),
     path("subscription/", subscription),

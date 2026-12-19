@@ -48,6 +48,8 @@ function QuestoesReview() {
   const [explanation, setExplanation] = useState("");
   const [rejectedDirty, setRejectedDirty] = useState(false);
   const [revisionReset, setRevisionReset] = useState(0);
+  // Keeps an unsaved review comment when only the question content was saved.
+  const preserveExplanation = useRef(false);
   const [rejectionReasons, setRejectionReasons] = useState<RejectionReasons>([]);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -165,6 +167,7 @@ function QuestoesReview() {
   }, [runId]);
 
   useEffect(() => {
+    if (preserveExplanation.current) { preserveExplanation.current = false; return; }
     if (selected) setExplanation(selected.review_note || selected.explanation || "");
   }, [selected]);
 
@@ -257,11 +260,19 @@ function QuestoesReview() {
 
   const warnUnsaved=()=>{setFeedback({kind:"info",message:rejectedDirty ? "Salve ou descarte as correções antes de alterar os filtros." : "Salve o rascunho ou descarte as alterações trocando de questão antes de alterar os filtros."});};
   const reviseRejected = async (data: { statement: string; options: string[]; correct_answer: number }) => {
-    if (!selected || selected.status !== "rejected" || !canReview || mutation.current) return;
+    if (!selected || !["pending", "rejected"].includes(selected.status) || !canReview || mutation.current) return;
     mutation.current = true; setBusy(true); setFeedback(null);
     try {
-      await content.reviseRejected({ id: selected.id, updated_at: selected.updated_at, ...data });
+      const response = await content.reviseRejected({ id: selected.id, updated_at: selected.updated_at, ...data });
       setRejectedDirty(false);
+      if (selected.status === "pending") {
+        const updated = response.results[0];
+        preserveExplanation.current = true;
+        setState((current) => ({ ...current, results: current.results.map((item) => item.id === selected.id ? { ...item, ...updated, duplicates: item.duplicates } : item) }));
+        setRevisionReset((current) => current + 1);
+        setFeedback({ kind: "success", message: `Questão #${selected.id} corrigida. Confira o comentário antes de aprovar.` });
+        return;
+      }
       setFeedback({ kind: "success", message: `Questão #${selected.id} corrigida e devolvida à fila. Confira o comentário antes de aprovar.` });
       setSelectedSource(""); setRunId(null); setSelectedId(selected.id);
       setFilters({ status: "pending", question_id: selected.id, limit: 12, offset: 0 });

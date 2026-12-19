@@ -19,6 +19,8 @@ from .diagnostics import _entry
 from .models import OperationalRoutine, RoutineExecution, RoutineSchedule
 
 CATALOG = {
+    "asaas_renewals": {"title": "Gerar renovações Asaas", "command": "asaas_renewals", "timeout": 3600},
+    "reconcile_payments": {"title": "Conciliar pagamentos", "command": "reconcile_payments", "timeout": 10800},
     "publish_notifications": {"title": "Publicar avisos agendados", "command": "publish_scheduled_notifications", "timeout": 300},
     "publish_news": {"title": "Publicar artigos agendados", "command": "publish_scheduled_news", "timeout": 300},
     "backup": {"title": "Backup de banco e mídia", "command": "backup_db", "timeout": 900},

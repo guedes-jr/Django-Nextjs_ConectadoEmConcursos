@@ -174,3 +174,24 @@ class SubmissionUploadTests(APITestCase):
         )
 
         self.assertEqual(self.client.get(self.URL).data, [])
+
+
+class FreePlanWorkspaceLimitTests(APITestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("free-workspace", password="test-password")
+        self.client.force_authenticate(self.user)
+
+    def test_free_plan_limits_notebooks_and_flashcards(self):
+        Notebook.objects.bulk_create([Notebook(user=self.user, title=f"C{i}") for i in range(2)])
+        response = self.client.post("/api/workspace/notebooks/", {"title": "Terceiro"})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data["code"], "plan_limit")
+        Flashcard.objects.bulk_create([Flashcard(user=self.user, front=f"F{i}", back="B") for i in range(20)])
+        response = self.client.post("/api/workspace/flashcards/", {"front": "F", "back": "B"})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_paid_plan_has_no_workspace_limits(self):
+        from apps.billing.models import Plan, Subscription
+        Subscription.objects.update_or_create(user=self.user, defaults={"plan": Plan.objects.get(slug="padrao"), "status": "active", "gateway": "local", "current_period_end": None})
+        Notebook.objects.bulk_create([Notebook(user=self.user, title=f"C{i}") for i in range(2)])
+        self.assertEqual(self.client.post("/api/workspace/notebooks/", {"title": "Terceiro"}).status_code, status.HTTP_201_CREATED)

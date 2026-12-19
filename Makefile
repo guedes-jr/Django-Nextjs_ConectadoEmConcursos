@@ -1,3 +1,10 @@
+.PHONY: celery-worker celery-beat
+celery-worker: ## Executa as rotinas do painel
+	cd $(BACKEND_DIR) && $(VENV_DIR)/bin/celery -A config.celery worker -l INFO
+
+celery-beat: ## Agenda as rotinas do painel
+	cd $(BACKEND_DIR) && $(VENV_DIR)/bin/celery -A config.celery beat -l INFO
+
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 # Avoid macOS file watcher limits during local development.
@@ -19,7 +26,7 @@ MSG ?= $(msg)
 .PHONY: help setup venv install install-backend install-frontend dev backend frontend \
 	migrate migrations migration-check superuser shell dbshell test test-app check \
 	lint typecheck build quality import-content collectstatic \
-	git-status git-diff commit-feat commit-fix commit-docs commit-test commit-chore
+	git-status git-diff commit-feat commit-fix commit-docs commit-test commit-chore ssh
 
 help: ## Exibe os comandos disponíveis
 	@printf "\nConectado em Questões — comandos de desenvolvimento\n\n"
@@ -50,6 +57,9 @@ backend: ## Inicia somente o Django em localhost:8000
 
 frontend: ## Inicia somente o Next.js em localhost:3000
 	@$(NPM) run dev:frontend
+
+ssh: ## Acessa o servidor de produção via SSH
+	@ssh root@conectadoemconcursos.com
 
 migrate: ## Aplica as migrações do banco
 	@$(MANAGE) migrate

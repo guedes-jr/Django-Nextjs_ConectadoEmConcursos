@@ -7,16 +7,20 @@ type Props = { text: string; className?: string };
 
 const marker = /^\[\[image:(.+)\]\]$/;
 const safeImage = /^(https:\/\/[^\s]+|data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
-const allowedTags = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "S", "STRIKE", "SUB", "SUP", "H1", "H2", "H3", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "A", "IMG"]);
+const allowedTags = new Set(["DIV", "P", "BR", "STRONG", "B", "EM", "I", "U", "S", "STRIKE", "SUB", "SUP", "H1", "H2", "H3", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "A", "IMG"]);
 
-function sanitizeQuestionHtml(value: string) {
+export function sanitizeQuestionHtml(value: string) {
   const document = new DOMParser().parseFromString(value, "text/html");
   const clean = (node: Node) => {
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === Node.COMMENT_NODE) { child.remove(); continue; }
       if (child.nodeType !== Node.ELEMENT_NODE) continue;
       const element = child as HTMLElement;
-      if (!allowedTags.has(element.tagName)) { while (element.firstChild) node.insertBefore(element.firstChild, element); element.remove(); continue; }
+      if (!allowedTags.has(element.tagName)) {
+        clean(element);
+        element.replaceWith(...Array.from(element.childNodes));
+        continue;
+      }
       const href = element.getAttribute("data-href") || "";
       const src = element.getAttribute("data-src") || "";
       for (const attribute of Array.from(element.attributes)) element.removeAttribute(attribute.name);

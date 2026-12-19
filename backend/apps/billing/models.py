@@ -32,6 +32,7 @@ class Subscription(models.Model):
         LOCAL = "local", "Local"
         STRIPE = "stripe", "Stripe"
         EFI = "efi", "Efí"
+        ASAAS = "asaas", "Asaas"
     class Cycle(models.TextChoices):
         MONTHLY = "mensal", "Mensal"
         SEMIANNUAL = "semestral", "Semestral"
@@ -117,6 +118,7 @@ class BillingCheckout(models.Model):
     session_id = models.CharField(max_length=255, blank=True, default="", db_index=True)
     checkout_url = models.URLField(max_length=2048, blank=True, default="")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.CREATING)
+    renewal_for = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -141,7 +143,7 @@ class StripeWebhookEvent(models.Model):
 class PaymentConfiguration(models.Model):
     """Singleton, restricted to superusers; secrets encrypted at rest."""
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
-    gateway = models.CharField(max_length=20, choices=[("efi", "Efí"), ("stripe", "Stripe")], default="efi")
+    gateway = models.CharField(max_length=20, choices=[("efi", "Efí"), ("stripe", "Stripe"), ("asaas", "Asaas")], default="efi")
     enabled = models.BooleanField(default=False)
     sandbox = models.BooleanField(default=True)
     client_id_encrypted = models.TextField(blank=True)

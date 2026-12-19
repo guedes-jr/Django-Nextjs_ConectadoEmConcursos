@@ -2,11 +2,24 @@ from django.utils import timezone
 from apps.billing.models import Subscription
 
 
+# `None` significa sem limite. `questions_daily` conta questões novas distintas por dia:
+# refazer uma questão já respondida não consome o limite (apps.questions.limits).
 PLAN_CAPABILITIES = {
-    "gratis": {"questions_daily": 20, "chat_daily": 5, "ai_provider": False, "advanced_tools": False},
-    "padrao": {"questions_daily": None, "chat_daily": 50, "ai_provider": True, "advanced_tools": False},
-    "avancado": {"questions_daily": None, "chat_daily": 200, "ai_provider": True, "advanced_tools": True},
+    "gratis": {
+        "questions_daily": 5, "chat_daily": 3, "ai_provider": False, "advanced_tools": False,
+        "full_exam": False, "flashcards_max": 20, "notebooks_max": 2,
+    },
+    "padrao": {
+        "questions_daily": None, "chat_daily": 50, "ai_provider": True, "advanced_tools": False,
+        "full_exam": True, "flashcards_max": None, "notebooks_max": None,
+    },
+    "avancado": {
+        "questions_daily": None, "chat_daily": 200, "ai_provider": True, "advanced_tools": True,
+        "full_exam": True, "flashcards_max": None, "notebooks_max": None,
+    },
 }
+
+UPGRADE_HINT = "Assine um plano para continuar."
 
 
 def user_plan_slug(user):

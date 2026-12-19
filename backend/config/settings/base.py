@@ -309,6 +309,11 @@ CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 
 # Hosted Efí Cobranças checkout (Bolix/Pix, boleto and credit card).
 BILLING_GATEWAY = os.getenv("BILLING_GATEWAY", "stripe")
+ASAAS_API_KEY = os.getenv("ASAAS_API_KEY", "")
+ASAAS_WEBHOOK_TOKEN = os.getenv("ASAAS_WEBHOOK_TOKEN", "")
+ASAAS_SANDBOX = os.getenv("ASAAS_SANDBOX", "1") == "1"
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
+CELERY_TASK_IGNORE_RESULT = True
 EFI_CLIENT_ID = os.getenv("EFI_CLIENT_ID", "")
 EFI_CLIENT_SECRET = os.getenv("EFI_CLIENT_SECRET", "")
 EFI_SANDBOX = os.getenv("EFI_SANDBOX", "1") == "1"

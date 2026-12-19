@@ -1,4 +1,6 @@
 # Python / Django
+/frontend/public/ocr/
+celerybeat-schedule*
 *.pyc
 *.pyo
 *.pyd
