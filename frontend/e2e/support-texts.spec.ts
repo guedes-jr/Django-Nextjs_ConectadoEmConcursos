@@ -47,8 +47,6 @@ test('create a shared text, link an existing question and expand during resoluti
  await page.goto('/questions');
  const panel=page.getByRole('region',{name:'Texto associado: Crônica para interpretação E2E'});
  await expect(panel).toBeVisible();
- const welcome=page.getByRole('dialog',{name:/Bem-vindo ao Cálculo Mental/});
- if(await welcome.isVisible()) await welcome.getByRole('button',{name:/Entrar no Cálculo Mental/}).click();
  const toggle=panel.getByRole('button',{name:'Exibir texto associado',exact:true});
  await expect(toggle).toHaveAttribute('aria-expanded','false');
  await toggle.click();

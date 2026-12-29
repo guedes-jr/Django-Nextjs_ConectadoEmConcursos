@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Brain, Home, Target, Trophy, UserRound } from "lucide-react";
 import { http } from "@/lib/http";
 import { AvatarPreset } from "@/components/profile/AvatarPreset";
+import { FirstAccessModal } from "@/components/profile/FirstAccessModal";
 import { MentalDiagnostic, MentalDuel } from "@/components/mental/MentalExtras";
 import { MentalGamePanel } from "@/components/mental/MentalGamePanel";
 import { useMentalSounds } from "@/components/mental/useMentalSounds";
@@ -128,6 +129,7 @@ export default function MentalCalculatorPage() {
   const selected = operations.find((item) => item[0] === operation);
   const currentProgress = session ? summary?.progress?.[session.operation] : undefined;
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-6">
+    <FirstAccessModal />
     <div className="mx-auto max-w-6xl space-y-6">
       {!session && <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Treino de raciocínio</p><h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">Cálculo Mental</h1></div>{!duel && <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">⚡ {summary?.xp ?? 0} XP</span>}</header>}
       {!session && !duel && <nav className="flex flex-wrap items-center gap-1 rounded-2xl bg-[#143ba4] p-2 text-blue-100 shadow-sm dark:bg-slate-900 dark:ring-1 dark:ring-slate-800" aria-label="Navegação de cálculo mental">
