@@ -140,6 +140,10 @@ commit-chore: _check-msg ## Adiciona tudo e cria um commit do tipo chore
 push: ## Envia os commits locais para o repositório remoto
 	@git push
 
+.PHONY: sshserver
+sshserver: ## Abre a sessão SSH no servidor de produção
+	@ssh root@conectadoemconcursos.com
+
 .PHONY: test-e2e
 test-e2e: ## Executa Playwright com backend temporário isolado
 	@$(NPM) run test:e2e
