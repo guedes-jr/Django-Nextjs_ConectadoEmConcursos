@@ -83,6 +83,7 @@ export type ReviewQuestion = {
   correct_answer: number;
   explanation: string;
   discipline: string;
+  topic?: string;
   banca: string;
   year: number;
   number: number | null;

@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.questions.models import Exam, Question, QuestionStemToken, QuestionSource
 from apps.backoffice.audit import log as audit_log
-from apps.questions.naming import normalize_banca, normalize_discipline
+from apps.questions.naming import normalize_banca, normalize_discipline, normalize_topic
 
 from .base import QuestionItem
 from .duplicates import DuplicateChecker, content_hash, signature_tokens, tokenize
@@ -197,6 +197,7 @@ def _create(
         banca=normalize_banca(item.banca.strip()),
         year=item.year,
         discipline=normalize_discipline(item.discipline.strip()),
+        topic=normalize_topic(item.topic),
         options=item.options,
         correct_answer=item.correct_answer,
         explanation=item.explanation.strip(),
@@ -277,12 +278,15 @@ def _refresh_metadata(question: Question, item: QuestionItem) -> None:
     question.banca = normalize_banca(item.banca.strip())
     question.year = item.year
     question.discipline = normalize_discipline(item.discipline.strip())
+    # Fonte sem assunto não apaga o que a equipe já classificou.
+    if topic := normalize_topic(item.topic):
+        question.topic = topic
     if item.number is not None:
         question.number = item.number
     if item.source_url:
         question.source_url = item.source_url
     question.save(
-        update_fields=["exam", "banca", "year", "discipline", "number", "source_url", "updated_at"]
+        update_fields=["exam", "banca", "year", "discipline", "topic", "number", "source_url", "updated_at"]
     )
 
 

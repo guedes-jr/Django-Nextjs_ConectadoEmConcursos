@@ -18,6 +18,8 @@ import {
   getNote,
   listComments,
   listQuestionFacets,
+  topicsFor,
+  type QuestionTopic,
   listQuestions,
   reportQuestion,
   requestExplanation,
@@ -39,6 +41,7 @@ type SavedSession = {
   pageSize?: number;
   search?: string;
   discipline?: string;
+  topic?: string;
   banca?: string;
   year?: string;
   favoritesOnly?: boolean;
@@ -96,6 +99,8 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [discipline, setDiscipline] = useState("");
+  const [topics, setTopics] = useState<QuestionTopic[]>([]);
+  const [topic, setTopic] = useState("");
   const [banca, setBanca] = useState("");
   const [year, setYear] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -143,6 +148,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
       setPageSize(restoredPageSize);
       setSearch(saved.search || "");
       setDiscipline(saved.discipline || "");
+      setTopic(saved.topic || "");
       setBanca(saved.banca || "");
       setYear(saved.year || "");
       setFavoritesOnly(Boolean(saved.favoritesOnly));
@@ -162,6 +168,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
       setPage(1);
       setFocusIndex(0);
       setMode("practice");
+      setTopic("");
       if (urlDiscipline) setDiscipline(urlDiscipline);
       else if (urlProgress === "review") setDiscipline("");
       if (urlProgress === "review") setProgress("review");
@@ -173,13 +180,13 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
   useEffect(() => {
     if (!hydrated) return;
     const snapshot: SavedSession = {
-      page, pageSize, search, discipline, banca, year, favoritesOnly, examId, progress, mode,
+      page, pageSize, search, discipline, topic, banca, year, favoritesOnly, examId, progress, mode,
       focusIndex, focusMode, readingSize, comfortableWidth, selected,
       simulationSelected, results, simulationResults, simulationFinished,
     };
     try { localStorage.setItem(sessionKey, JSON.stringify(snapshot)); }
     catch { /* Studying still works when local storage is full or unavailable. */ }
-  }, [hydrated, sessionKey, page, pageSize, search, discipline, banca, year, favoritesOnly, examId, progress, mode, focusIndex, focusMode, readingSize, comfortableWidth, selected, simulationSelected, results, simulationResults, simulationFinished]);
+  }, [hydrated, sessionKey, page, pageSize, search, discipline, topic, banca, year, favoritesOnly, examId, progress, mode, focusIndex, focusMode, readingSize, comfortableWidth, selected, simulationSelected, results, simulationResults, simulationFinished]);
 
   useEffect(() => {
     if (mode === "simulation" && questions.length > 0 && questions.every((question) => simulationResults[question.id])) {
@@ -190,10 +197,12 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
   useEffect(() => {
     void listQuestionFacets().then((facets) => {
       setDisciplines(facets.disciplines);
+      setTopics(facets.topics ?? []);
       setBancas(facets.bancas);
       setYears(facets.years);
     }).catch(() => {
       setDisciplines([]);
+      setTopics([]);
       setBancas([]);
       setYears([]);
     });
@@ -209,6 +218,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
         const data = await listQuestions({
           search: search || undefined,
           discipline: discipline || undefined,
+          topic: topic || undefined,
           banca: banca || undefined,
           year: year || undefined,
           favorites: favoritesOnly || undefined,
@@ -218,12 +228,13 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
           page_size: pageSize,
         });
         if (cancelled) return;
-        const hasRestoredFilters = Boolean(search || discipline || banca || year || favoritesOnly || progress !== "all");
+        const hasRestoredFilters = Boolean(search || discipline || topic || banca || year || favoritesOnly || progress !== "all");
         if (restoredSession && !restoredEmptyFiltersHandled.current && hasRestoredFilters && data.count === 0) {
           restoredEmptyFiltersHandled.current = true;
           setRestoredSession(false);
           setSearch("");
           setDiscipline("");
+          setTopic("");
           setBanca("");
           setYear("");
           setFavoritesOnly(false);
@@ -248,7 +259,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
       window.clearTimeout(timer);
       cancelled = true;
     };
-  }, [banca, discipline, examId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, restoredSession, search, year]);
+  }, [banca, discipline, examId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, restoredSession, search, topic, year]);
 
   async function submitAnswer(question: Question) {
     const answer = selected[question.id];
@@ -310,6 +321,8 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
     }
   }
 
+  const topicOptions = topicsFor(topics, discipline);
+
   function resetToFirstPage() {
     setPage(1);
     setFocusIndex(0);
@@ -323,7 +336,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
         const general = JSON.parse(localStorage.getItem(generalKey) ?? localStorage.getItem(baseKey) ?? "null") as SavedSession | null;
         if (general && !general.examId) {
           localStorage.setItem(generalKey, JSON.stringify({...general, page: 1, focusIndex: 0,
-            search: "", discipline: "", banca: "", year: "", favoritesOnly: false, progress: "all", simulationFinished: false}));
+            search: "", discipline: "", topic: "", banca: "", year: "", favoritesOnly: false, progress: "all", simulationFinished: false}));
         }
       } catch { /* Navigation still works without browser storage. */ }
       router.replace("/questions");
@@ -331,6 +344,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
     }
     setSearch("");
     setDiscipline("");
+    setTopic("");
     setBanca("");
     setYear("");
     setFavoritesOnly(false);
@@ -491,9 +505,10 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
           <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Buscar no enunciado
             <span className="relative mt-2 block"><Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" /><input value={search} onChange={(event) => { setSearch(event.target.value); resetToFirstPage(); }} placeholder="Digite uma palavra ou expressão" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-950" /></span>
           </label>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className={`mt-4 grid gap-3 sm:grid-cols-2 ${topicOptions.length || topic ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
             {[
-              { label: "Disciplina", value: discipline, onChange: setDiscipline, items: disciplines.map((item) => ({ value: item, label: item })), all: "Todas as disciplinas" },
+              { label: "Disciplina", value: discipline, onChange: (value: string) => { setDiscipline(value); setTopic(""); }, items: disciplines.map((item) => ({ value: item, label: item })), all: "Todas as disciplinas" },
+              ...(topicOptions.length || topic ? [{ label: "Assunto", value: topic, onChange: setTopic, items: topicOptions.map((item) => ({ value: item, label: item })), all: "Todos os assuntos" }] : []),
               { label: "Banca", value: banca, onChange: setBanca, items: bancas.map((item) => ({ value: item, label: item })), all: "Todas as bancas" },
               { label: "Ano", value: year, onChange: setYear, items: years.map((item) => ({ value: String(item), label: String(item) })), all: "Todos os anos" },
               { label: "Situação", value: progress, onChange: (value: string) => setProgress((value || "all") as ProgressFilter), items: [
@@ -564,6 +579,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
                       <span className="rounded-lg bg-blue-600 px-2.5 py-1.5 font-bold text-white">Questão {(page - 1) * pageSize + index + 1}</span>
                       <span className="rounded-lg bg-slate-200/80 px-2.5 py-1.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">ID #{question.id}</span>
                       <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">{question.discipline}</span>
+                      {question.topic && <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{question.topic}</span>}
                       <span className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">Ano {question.year}</span>
                       <span className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">{question.banca}</span>
                     </div>

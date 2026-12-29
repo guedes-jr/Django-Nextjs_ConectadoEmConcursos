@@ -35,3 +35,5 @@ QUESTIONS_SOURCES={"dataset-licenciado":{"path":"/caminho/para/questoes-licencia
 ```
 
 Cada execução aceita uma única fonte. Filtros disponíveis são declarados pelo adapter e não devem ser misturados entre fontes.
+
+O assunto da questão é opcional: use `topic` (ou `assunto`) em JSON e CSV e `<topic>` em XML. No XML, `<subject>` continua sendo a disciplina. Reimportar uma fonte sem assunto preserva a classificação já feita pela equipe.

@@ -310,7 +310,7 @@ export function QueueList({
               {question.statement.replace(/<[^>]+>/g," ").replace(/\[\[image:[^\]]+\]\]/g, " [imagem] ")}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {question.source?.label ?? "—"} · {question.banca || "—"} · {question.discipline} · {question.year}
+              {question.source?.label ?? "—"} · {question.banca || "—"} · {question.discipline}{question.topic ? ` › ${question.topic}` : ""} · {question.year}
             </p>
           </button>
         ))}

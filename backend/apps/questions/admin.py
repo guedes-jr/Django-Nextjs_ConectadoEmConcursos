@@ -159,7 +159,7 @@ class QuestionAdmin(admin.ModelAdmin):
         "year",
     )
     list_select_related = ("source", "exam")
-    search_fields = ("statement", "explanation", "external_id")
+    search_fields = ("statement", "explanation", "external_id", "topic")
     autocomplete_fields = ("exam", "source", "reviewed_by")
     readonly_fields = ("content_hash", "reviewed_at", "created_at", "updated_at")
     actions = [

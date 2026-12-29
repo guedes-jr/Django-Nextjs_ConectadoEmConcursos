@@ -8,6 +8,8 @@ export type Question = {
   exam_role: string | null;
   exam_institution: string | null;
   discipline: string;
+  /** Assunto dentro da disciplina. Vazio = questão ainda não classificada. */
+  topic?: string;
   banca: string;
   year: number;
   support_text?: {id:number;title:string;content:string;reference:string} | null;
@@ -44,9 +46,17 @@ export type QuestionComment = {
   is_owner: boolean;
 };
 
+export type QuestionTopic = { discipline: string; topic: string };
+
+/** Assuntos da disciplina escolhida, ou de todas quando não há disciplina. */
+export function topicsFor(topics: QuestionTopic[], discipline: string) {
+  return [...new Set(topics.filter((item) => !discipline || item.discipline === discipline).map((item) => item.topic))];
+}
+
 export type QuestionFilters = {
   search?: string;
   discipline?: string;
+  topic?: string;
   banca?: string;
   year?: string;
   favorites?: boolean;
@@ -74,7 +84,7 @@ export async function listQuestionDisciplines() {
 }
 
 export async function listQuestionFacets() {
-  const response = await http.get<{ disciplines: string[]; bancas: string[]; years: number[] }>(
+  const response = await http.get<{ disciplines: string[]; topics?: QuestionTopic[]; bancas: string[]; years: number[] }>(
     "/api/questions/facets/"
   );
   return response.data;

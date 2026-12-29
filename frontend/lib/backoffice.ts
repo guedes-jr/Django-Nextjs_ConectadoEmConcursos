@@ -335,7 +335,7 @@ export const backoffice = {
       .get<{ total: number; results: QuestionAdminRow[] }>(`/api/backoffice/content/questions/?${params}`)
       .then((r) => r.data);
   },
-  updateQuestion: (id: number, data: { action?: "approve" | "reject" | "edit_content" | "unpublish" | "publish"; statement?: string; banca?: string; discipline?: string; year?: number; options?: string[]; correct_answer?: number; explanation?: string }) =>
+  updateQuestion: (id: number, data: { action?: "approve" | "reject" | "edit_content" | "unpublish" | "publish"; statement?: string; banca?: string; discipline?: string; topic?: string; year?: number; options?: string[]; correct_answer?: number; explanation?: string }) =>
     http.patch<{ id: number; status?: string; explanation?: string }>("/api/backoffice/content/questions/", { id, ...data }).then((r) => r.data),
   deleteQuestion: (id: number) => http.delete("/api/backoffice/content/questions/", { data: { id } }),
 
@@ -442,7 +442,7 @@ export const editorial = {
   updateExam: (id: number, data: Partial<EditorialExam>) => http.patch<EditorialExam>(`/api/backoffice/content/editorial/provas/${id}/`, data).then(r => r.data),
 };
 
-export type ManualQuestion = { support_text_id?: number|null; support_text?: SupportText|null; id: number; status: "draft" | "pending" | "rejected" | "approved"; statement: string; options: string[]; correct_answer: number; discipline: string; banca: string; year: number; source_url: string; source?: { slug: string; label: string } | null; origin?: "manual" | "imported"; created_by?: string | null; imported_by?: string | null; added_by?: string | null; exam: string | null; exam_id?: number | null; number?: number | null; explanation?: string; rejection_reason: string; updated_at: string };
+export type ManualQuestion = { support_text_id?: number|null; support_text?: SupportText|null; id: number; status: "draft" | "pending" | "rejected" | "approved"; statement: string; options: string[]; correct_answer: number; discipline: string; topic?: string; banca: string; year: number; source_url: string; source?: { slug: string; label: string } | null; origin?: "manual" | "imported"; created_by?: string | null; imported_by?: string | null; added_by?: string | null; exam: string | null; exam_id?: number | null; number?: number | null; explanation?: string; rejection_reason: string; updated_at: string };
 export const manualQuestions = {
   list: (opts:Record<string,string>={}) => http.get<{results:ManualQuestion[];count:number;page:number;overview:Record<string,number>;permissions:Record<string,boolean>}>(`/api/backoffice/content/questions/manual/?${new URLSearchParams(opts)}`).then(r=>r.data),
   create: (data: Omit<ManualQuestion, "id" | "status" | "exam" | "rejection_reason" | "updated_at">) => http.post<ManualQuestion>("/api/backoffice/content/questions/manual/", data).then(r => r.data),

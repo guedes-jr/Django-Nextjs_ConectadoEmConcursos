@@ -39,6 +39,11 @@ def normalize_discipline(value):
     return DISCIPLINE_RENAMES.get(name, _fix_words(name))
 
 
+def normalize_topic(value) -> str:
+    """Espaços extras fora e no limite do campo; a grafia do assunto é preservada."""
+    return " ".join(str(value or "").split())[:150].strip()
+
+
 def banca_key(value) -> str:
     """Chave sem acento, pontuação, espaços extras ou distinção de caixa."""
     plain = unicodedata.normalize("NFKD", str(value or ""))

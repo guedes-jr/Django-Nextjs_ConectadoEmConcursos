@@ -66,7 +66,7 @@ class QuestionSerializer(serializers.ModelSerializer):
         model = Question
         fields = [
             "id", "exam_id", "exam_title", "exam_role", "exam_institution",
-            "discipline", "banca", "year", "support_text", "statement", "options",
+            "discipline", "topic", "banca", "year", "support_text", "statement", "options",
             "is_favorite", "comment_count", "latest_answer", "latest_is_correct",
             "is_marked", "review_due", "next_review_at", "explanation",
             "attribution", "source_url",

@@ -274,6 +274,8 @@ class Question(models.Model):
         blank=True,
     )
     discipline = models.CharField(max_length=100, db_index=True)
+    # Assunto dentro da disciplina (ex.: Português › Crase). Opcional: o acervo antigo não tem.
+    topic = models.CharField("assunto", max_length=150, blank=True, default="", db_index=True)
     banca = models.CharField(max_length=100, db_index=True)
     year = models.PositiveSmallIntegerField(db_index=True)
     number = models.PositiveSmallIntegerField(null=True, blank=True)

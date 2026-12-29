@@ -146,6 +146,7 @@ def _xml_item(node, number: int) -> QuestionItem:
         explanation=xml_explanation or CURATED_XML_EXPLANATIONS.get(external_id, ""),
         curated_explanation=not xml_explanation,
         source_url=(node.get("url") or "").strip(),
+        topic=(node.findtext("topic") or "").strip(),
     )
 
 
@@ -199,6 +200,7 @@ def row_item(row, number: int) -> QuestionItem:
         curated_explanation=_boolean(row.get("curated_explanation"), default=False),
         source_url=str(row.get("source_url", "")).strip(),
         is_published_exam=_boolean(row.get("is_published"), default=True),
+        topic=str(row.get("topic") or row.get("assunto") or "").strip(),
     )
 
 

@@ -30,6 +30,7 @@ class QuestionItem:
     curated_explanation: bool = False
     source_url: str = ""
     is_published_exam: bool = True
+    topic: str = ""
 
     @property
     def has_answer(self) -> bool:

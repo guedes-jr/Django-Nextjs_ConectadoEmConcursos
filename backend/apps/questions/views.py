@@ -111,6 +111,7 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = visible()
         return Response({
             "disciplines": list(queryset.order_by("discipline").values_list("discipline", flat=True).distinct()),
+            "topics": list(queryset.exclude(topic="").order_by("topic", "discipline").values("discipline", "topic").distinct()),
             "bancas": list(queryset.order_by("banca").values_list("banca", flat=True).distinct()),
             "years": list(queryset.order_by("-year").values_list("year", flat=True).distinct()),
         })
@@ -130,6 +131,8 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(statement__icontains=search)
         if discipline:
             queryset = queryset.filter(discipline__iexact=discipline)
+        if topic := self.request.query_params.get("topic", "").strip():
+            queryset = queryset.filter(topic__iexact=topic)
         if banca:
             queryset = queryset.filter(banca_query(banca))
         if year.isdigit():

@@ -93,6 +93,7 @@ export function ReviewPanel({
           )}
           {question.banca && <span>{question.banca}</span>}
           <span>{question.discipline}</span>
+          {question.topic && <span>{question.topic}</span>}
           <span>{question.year}</span>
           {question.number !== null && <span>questão {question.number}</span>}
           {question.external_id && <span className="font-mono">{question.external_id}</span>}

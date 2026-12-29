@@ -1185,6 +1185,9 @@ def questions_admin(request):
             return Response({"detail": "A edição direta é permitida apenas para questões em produção."}, status=status.HTTP_409_CONFLICT)
         fields = {name: request.data.get(name) for name in ("statement", "banca", "discipline", "year", "options", "correct_answer", "explanation")}
         errors = {}
+        if "topic" in request.data:
+            fields["topic"] = request.data["topic"]
+            if not isinstance(fields["topic"], str) or len(fields["topic"].strip()) > 150: errors["topic"] = "Informe um assunto com até 150 caracteres ou deixe em branco."
         if not isinstance(fields["statement"], str) or not fields["statement"].strip(): errors["statement"] = "Informe o enunciado."
         if not isinstance(fields["banca"], str) or not fields["banca"].strip(): errors["banca"] = "Informe a banca."
         if not isinstance(fields["discipline"], str) or not fields["discipline"].strip(): errors["discipline"] = "Informe a disciplina."

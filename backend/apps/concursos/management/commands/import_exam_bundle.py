@@ -156,4 +156,5 @@ class Command(BaseCommand):
         return QuestionItem(statement=question["statement"], options=question["options"], correct_answer=question["correct_answer"],
                             banca=contest["banca"], year=exam["year"], discipline=question["discipline"],
                             external_id=f'{exam["key"]}:{question["number"]}', exam_title=exam["title"], institution=contest["organization"],
-                            role=exam["role"], level=exam["level"], state=contest["state"], number=question["number"])
+                            role=exam["role"], level=exam["level"], state=contest["state"], number=question["number"],
+                            topic=question.get("topic", ""))

@@ -144,6 +144,7 @@ def _question_payload(question, duplicates: list[dict] | None = None):
         "correct_answer": question.correct_answer,
         "explanation": question.explanation,
         "discipline": question.discipline,
+        "topic": question.topic,
         "banca": question.banca,
         "year": question.year,
         "number": question.number,
@@ -408,6 +409,8 @@ def questions_queue(request):
         queryset = queryset.filter(banca__iexact=banca)
     if discipline := request.query_params.get("discipline"):
         queryset = queryset.filter(discipline__iexact=discipline)
+    if topic := request.query_params.get("topic", "").strip():
+        queryset = queryset.filter(topic__icontains=topic)
     if year := request.query_params.get("year"):
         queryset = queryset.filter(year=year)
     if search := request.query_params.get("search"):
@@ -1084,6 +1087,7 @@ def _manual_question_validate(data, exclude_id=None):
     if not statement: errors["statement"] = ["Informe o enunciado."]
     if not banca: errors["banca"] = ["Informe a banca."]
     if not discipline: errors["discipline"] = ["Informe a disciplina."]
+    if "topic" in data and (not isinstance(data["topic"], str) or len(data["topic"].strip()) > 150): errors["topic"] = ["Informe um assunto com até 150 caracteres ou deixe em branco."]
     if reference and not reference.startswith(("https://", "http://")): errors["source_url"] = ["Informe uma URL de referência HTTP(S) ou deixe o campo em branco."]
     if not isinstance(options, list) or len(options) < 2 or any(not isinstance(x, str) or not x.strip() for x in options): errors["options"] = ["Informe ao menos duas alternativas preenchidas."]
     if not isinstance(answer, int) or isinstance(answer, bool) or not isinstance(options, list) or answer < 0 or answer >= len(options): errors["correct_answer"] = ["Escolha uma alternativa válida como gabarito."]
@@ -1097,7 +1101,7 @@ def _manual_question_validate(data, exclude_id=None):
 
 def _manual_question_write(question, data):
     _manual_question_validate(data, question.pk)
-    for field in ("statement", "banca", "discipline", "year", "options", "correct_answer", "explanation", "source_url", "number"):
+    for field in ("statement", "banca", "discipline", "topic", "year", "options", "correct_answer", "explanation", "source_url", "number"):
         if field in data: setattr(question, field, data[field].strip() if isinstance(data[field], str) else data[field])
     if "support_text_id" in data: question.support_text_id = data["support_text_id"]
     if "exam" in data: question.exam_id = data["exam"] or None
@@ -1121,6 +1125,7 @@ def manual_questions(request):
     overview = qs.aggregate(total=Count("id"), **{value: Count("id", filter=Q(status=value)) for value in Question.Status.values})
     for key in ("status", "banca", "discipline"):
         if value := request.query_params.get(key): qs = qs.filter(**{key: value})
+    if value := request.query_params.get("topic", "").strip(): qs = qs.filter(topic__icontains=value)
     if request.query_params.get("origin") == "manual": qs = qs.filter(source__slug="manual")
     elif request.query_params.get("origin") == "imported": qs = qs.exclude(source__slug="manual")
     if source := request.query_params.get("source"): qs = qs.filter(source__slug=source)
