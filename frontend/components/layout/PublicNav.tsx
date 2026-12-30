@@ -9,7 +9,8 @@ import { useState } from "react";
 
 const links = [
   { label: "Início", href: "/" },
-  { label: "Concursos", href: "/concursos" },
+  { label: "Questões", href: "/questoes" },
+  { label: "Concursos", href: "/concursos-abertos" },
   { label: "Notícias", href: "/noticias" },
   { label: "Artigos", href: "/artigos" },
 ];
@@ -105,7 +106,8 @@ export function PublicFooter() {
         <p>© 2026 Conectado em Concursos. Todos os direitos reservados.</p>
         <nav className="flex flex-wrap items-center gap-5">
           <Link href="/" className="transition hover:text-blue-600 dark:hover:text-blue-400">Início</Link>
-          <Link href="/concursos" className="transition hover:text-blue-600 dark:hover:text-blue-400">Concursos abertos</Link>
+          <Link href="/questoes" className="transition hover:text-blue-600 dark:hover:text-blue-400">Questões</Link>
+          <Link href="/concursos-abertos" className="transition hover:text-blue-600 dark:hover:text-blue-400">Concursos abertos</Link>
           <Link href="/noticias" className="transition hover:text-blue-600 dark:hover:text-blue-400">Notícias</Link>
           <Link href="/artigos" className="transition hover:text-blue-600 dark:hover:text-blue-400">Artigos</Link>
           <Link href="/privacidade" className="transition hover:text-blue-600 dark:hover:text-blue-400">Privacidade</Link>

@@ -82,16 +82,19 @@ export default function QuestionsPage() {
 function QuestionsRoute() {
   const { me, isLoading: meLoading } = useMe();
   const params = useSearchParams();
-  const value = params.get("exam");
-  const examId = value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+  const idParam = (name: string) => {
+    const value = params.get(name);
+    return value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+  };
+  const examId = idParam("exam");
   if (meLoading || !me) return <p>Carregando questões...</p>;
   const baseKey = `cq_question_session_v2_${me.id}`;
-  return <QuestionsSession key={`${baseKey}:${params.toString()}`} baseKey={baseKey} examId={examId} />;
+  return <QuestionsSession key={`${baseKey}:${params.toString()}`} baseKey={baseKey} examId={examId} questionId={idParam("question")} />;
 }
 
-function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: number }) {
+function QuestionsSession({ baseKey, examId, questionId }: { baseKey: string; examId?: number; questionId?: number }) {
   const router = useRouter();
-  const sessionKey = `${baseKey}:${examId ? "exam:" + examId : "general"}`;
+  const sessionKey = `${baseKey}:${questionId ? "question:" + questionId : examId ? "exam:" + examId : "general"}`;
   const [questions, setQuestions] = useState<Question[]>([]);
   const [disciplines, setDisciplines] = useState<string[]>([]);
   const [bancas, setBancas] = useState<string[]>([]);
@@ -143,7 +146,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
     let saved: SavedSession | null = null;
     try {
       // Legacy sessions shared a single key. Restore only in their original scope.
-      saved = JSON.parse(localStorage.getItem(sessionKey) ?? localStorage.getItem(baseKey) ?? "null") as SavedSession | null;
+      saved = JSON.parse(localStorage.getItem(sessionKey) ?? (questionId ? null : localStorage.getItem(baseKey)) ?? "null") as SavedSession | null;
     } catch { /* An invalid saved session should not block the page. */ }
     if (saved && saved.examId === examId) {
       setRestoredSession(true);
@@ -190,7 +193,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
     }
     setQueryReady(true);
     setHydrated(true);
-  }, [hydrated, baseKey, sessionKey, examId]);
+  }, [hydrated, baseKey, sessionKey, examId, questionId]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -239,6 +242,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
           favorites: favoritesOnly || undefined,
           progress: progress === "all" ? undefined : progress,
           exam: examId,
+          question: questionId,
           page,
           page_size: pageSize,
         });
@@ -274,7 +278,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
       window.clearTimeout(timer);
       cancelled = true;
     };
-  }, [banca, discipline, examId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, restoredSession, search, topic, year]);
+  }, [banca, discipline, examId, questionId, favoritesOnly, page, pageSize, progress, queryReady, refreshVersion, restoredSession, search, topic, year]);
 
   async function submitAnswer(question: Question) {
     const answer = selected[question.id];
@@ -507,7 +511,8 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Pratique e evolua</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{examId ? "Questões da prova" : "Questões de concursos"}</h1>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{questionId ? "Questão selecionada" : examId ? "Questões da prova" : "Questões de concursos"}</h1>
+            {questionId && <Link href="/questions" className="mt-2 inline-block text-sm font-semibold underline">Ver todas as questões</Link>}
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Escolha um tema, responda no seu ritmo e aprenda com o gabarito comentado.</p>
           </div>
           <div role="status" className={error && !loading

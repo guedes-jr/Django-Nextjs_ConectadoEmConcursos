@@ -35,6 +35,8 @@ class _PlainText(HTMLParser):
 
 
 class _InlineCleaner(HTMLParser):
+    allowed = _INLINE
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts, self.open, self.hidden = [], [], 0
@@ -44,7 +46,7 @@ class _InlineCleaner(HTMLParser):
             self.hidden += 1
         elif tag == "br":
             self.parts.append("<br>")
-        elif tag in _INLINE:
+        elif tag in self.allowed:
             self.parts.append(f"<{tag}>")
             self.open.append(tag)
         elif tag == "font":
@@ -94,3 +96,18 @@ def clean_inline(value) -> str:
     plain = unescape(cleaned)
     # Texto que apenas se parece com marcação continua escapado.
     return f"<div>{cleaned}</div>" if TAG_RE.search(plain) else plain
+
+
+class _PublicCleaner(_InlineCleaner):
+    allowed = _INLINE | {"ul", "ol", "li", "blockquote", "pre"}
+
+
+def public_html(value) -> str:
+    """HTML seguro para página aberta: só formatação, sem links, imagens ou atributos."""
+    text = str(value or "").strip()
+    if not TAG_RE.search(text):
+        return escape(text, quote=False).replace("\r\n", "\n").replace("\n", "<br>")
+    parser = _PublicCleaner()
+    parser.feed(text)
+    parser.close()
+    return "".join(parser.parts) + "".join(f"</{tag}>" for tag in reversed(parser.open))

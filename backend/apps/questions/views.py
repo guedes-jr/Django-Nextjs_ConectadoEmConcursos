@@ -126,7 +126,10 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
         favorites = self.request.query_params.get("favorites", "").lower()
         exam = self.request.query_params.get("exam", "").strip()
         progress = self.request.query_params.get("progress", "").strip()
+        question = self.request.query_params.get("question", "").strip()
 
+        if question.isdecimal():
+            queryset = queryset.filter(pk=int(question))
         if search:
             queryset = queryset.filter(statement__icontains=search)
         if discipline:

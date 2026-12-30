@@ -895,7 +895,13 @@ export default function LandingPage() {
         </div>
         <div className="mx-auto mt-10 flex max-w-7xl flex-col justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© 2026 Conectado em Concursos. Todos os direitos reservados.</p>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
+            <Link href="/questoes" className="hover:text-blue-600">
+              Questões
+            </Link>
+            <Link href="/concursos-abertos" className="hover:text-blue-600">
+              Concursos abertos
+            </Link>
             <Link href="/privacidade" className="hover:text-blue-600">
               Privacidade
             </Link>

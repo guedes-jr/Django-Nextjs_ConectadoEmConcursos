@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Páginas abertas de questões (`/questoes`) e concursos (`/concursos-abertos`), com `sitemap.xml` e `robots.txt`. Resposta, explicação e texto de apoio continuam só para quem tem conta.
+
 - Avisos no celular (Web Push), ativados pelo aluno em cada aparelho: revisões vencidas e prazo de inscrição dos concursos que ele acompanhar. Preferências e aviso de teste ficam no perfil.
 
 - Rotina diária "Buscar concursos e notícias" em Rotinas e monitoramento. Falha de uma fonte passa a aparecer como erro, notícias despublicadas não voltam ao ar e concursos do PCI deixam de gerar notícias só com o título.

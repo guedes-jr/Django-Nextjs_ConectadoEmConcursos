@@ -61,6 +61,7 @@ export type QuestionFilters = {
   year?: string;
   favorites?: boolean;
   exam?: number;
+  question?: number;
   progress?: "all" | "unanswered" | "correct" | "incorrect" | "review";
   page?: number;
   page_size?: number;

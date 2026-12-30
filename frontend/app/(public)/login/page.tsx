@@ -109,6 +109,7 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setNextPath(safeNextPath(params.get("next")));
+    if (params.get("cadastro") === "1") setMode("register");
     setError(REDIRECT_ERRORS[params.get("error") ?? ""] ?? null);
     let active = true;
     http.get<{ google: boolean }>("/api/auth/providers/")
