@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { cardClass, PublicPage, SignupCard } from "@/components/public/PublicPage";
+import { cardClass, linkClass, PublicPage, SignupCard } from "@/components/public/PublicPage";
 import { getPublicOverview, pageMetadata } from "@/lib/public";
 
 export const generateMetadata = async () => pageMetadata({
@@ -26,6 +26,7 @@ export default async function PublicQuestionsPage() {
           </li>
         ))}
       </ul>
+      <p className={cardClass}><Link href="/raio-x" className={linkClass}>Raio-X das bancas: veja o que mais cai nas provas de cada uma</Link></p>
       <SignupCard title="Responda e veja a explicação" text="Com a conta grátis, você responde às questões, confere a explicação e recebe revisões do que errou." next="/questions" action="Criar conta grátis" />
     </PublicPage>
   );

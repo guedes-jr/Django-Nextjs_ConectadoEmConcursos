@@ -143,6 +143,7 @@ function QuestionsSession({ baseKey, examId, questionId, mistakes }: { baseKey: 
     if (hydrated) return;
     const urlDiscipline = new URLSearchParams(window.location.search).get("discipline");
     const urlTopic = new URLSearchParams(window.location.search).get("topic");
+    const urlBanca = new URLSearchParams(window.location.search).get("banca");
     const urlProgress = new URLSearchParams(window.location.search).get("progress");
     let saved: SavedSession | null = null;
     try {
@@ -178,12 +179,11 @@ function QuestionsSession({ baseKey, examId, questionId, mistakes }: { baseKey: 
       setPage(1);
       setFocusIndex(0);
       setMode("practice");
-      setTopic("");
-      if (urlTopic) {
-        // A topic link must open exactly that topic, whatever was saved here before.
-        setTopic(urlTopic);
+      setTopic(urlTopic ?? "");
+      if (urlDiscipline || urlTopic || urlProgress === "review") {
+        // A study link must open exactly what it names, whatever was saved here before.
         setSearch("");
-        setBanca("");
+        setBanca(urlBanca ?? "");
         setYear("");
         setFavoritesOnly(false);
         setProgress("all");

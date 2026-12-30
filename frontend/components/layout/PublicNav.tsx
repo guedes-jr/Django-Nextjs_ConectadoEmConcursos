@@ -10,6 +10,7 @@ import { useState } from "react";
 const links = [
   { label: "Início", href: "/" },
   { label: "Questões", href: "/questoes" },
+  { label: "Raio-X", href: "/raio-x" },
   { label: "Concursos", href: "/concursos-abertos" },
   { label: "Notícias", href: "/noticias" },
   { label: "Artigos", href: "/artigos" },
@@ -107,6 +108,7 @@ export function PublicFooter() {
         <nav className="flex flex-wrap items-center gap-5">
           <Link href="/" className="transition hover:text-blue-600 dark:hover:text-blue-400">Início</Link>
           <Link href="/questoes" className="transition hover:text-blue-600 dark:hover:text-blue-400">Questões</Link>
+          <Link href="/raio-x" className="transition hover:text-blue-600 dark:hover:text-blue-400">Raio-X das bancas</Link>
           <Link href="/concursos-abertos" className="transition hover:text-blue-600 dark:hover:text-blue-400">Concursos abertos</Link>
           <Link href="/noticias" className="transition hover:text-blue-600 dark:hover:text-blue-400">Notícias</Link>
           <Link href="/artigos" className="transition hover:text-blue-600 dark:hover:text-blue-400">Artigos</Link>

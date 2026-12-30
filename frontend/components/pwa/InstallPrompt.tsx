@@ -79,7 +79,7 @@ export function InstallPrompt() {
     };
   }, []);
 
-  if (pathname === "/" || /^\/(questoes|concursos-abertos|convite)(\/|$)/.test(pathname)) return null;
+  if (pathname === "/" || /^\/(questoes|raio-x|concursos-abertos|convite)(\/|$)/.test(pathname)) return null;
   if (installed || dismissed) return null;
   if (!prompt && !ios && !installError) return null;
 

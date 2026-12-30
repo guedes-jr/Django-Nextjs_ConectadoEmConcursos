@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { BancaLogo } from "@/components/BancaLogo";
@@ -50,6 +51,7 @@ export default async function PublicConcursoPage(props: Props) {
           ))}
         </section>
       ))}
+      {item.xray && <p className={cardClass}><Link href={`/raio-x/${item.xray}`} className={linkClass}>Raio-X da banca {item.banca_name}: veja o que mais cai nas provas</Link></p>}
       <SignupCard
         title={item.syllabi.length ? "Estude por este edital" : "Prepare-se para este concurso"}
         text={item.syllabi.length ? "Com a conta grátis, você pratica com questões de cada assunto do edital e recebe tarefas todos os dias." : "Com a conta grátis, você resolve questões de concursos e recebe um aviso no celular antes do fim das inscrições."}

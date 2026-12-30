@@ -22,6 +22,7 @@ const primary = [
 const groups = [
   { title: "Concursos e conteúdos", items: [
     { label: "Concursos", href: "/concursos", icon: Landmark },
+    { label: "Raio-X das bancas", href: "/raio-x", icon: ChartColumn },
     { label: "Notícias", href: "/noticias", icon: Newspaper },
     { label: "Artigos", href: "/artigos", icon: BookOpen },
   ] },

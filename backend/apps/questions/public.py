@@ -21,6 +21,7 @@ from apps.concursos.models import Concurso, Syllabus
 from .models import Exam, Question
 from .rich_text import public_html, plain_text
 from .visibility import visible
+from .xray import xray_index, xray_paths
 
 CACHE_KEY = "public-questions-v1"
 CACHE_SECONDS = 3600
@@ -148,7 +149,8 @@ def concurso_detail(request, pk):
             groups[entry.discipline].append(entry.name)
         syllabi.append({"id": syllabus.id, "role": syllabus.role, "disciplines": [{"name": name, "items": items} for name, items in groups.items()]})
     return Response({**concurso_repr(item), "slug": slugify(excerpt(item.title, 70)) or "concurso", "indexable": bool(_own_content([item.id])),
-                     "description": public_html(item.description), "syllabi": syllabi})
+                     "description": public_html(item.description), "syllabi": syllabi,
+                     "xray": item.banca.slug if item.banca_id and item.banca.slug in xray_index() else ""})
 
 
 @_open
@@ -157,5 +159,5 @@ def sitemap(request):
     published = Concurso.objects.filter(editorial_status=Concurso.EditorialStatus.PUBLISHED)
     own = published.filter(pk__in=_own_content(published.values("pk"))).order_by("id")
     return Response({"questions": [{key: row[key] for key in ("id", "slug", "updated_at")} for row in rows],
-                     "disciplines": [item["slug"] for item in _disciplines(rows)],
+                     "disciplines": [item["slug"] for item in _disciplines(rows)], "xray": xray_paths(),
                      "concursos": [{"id": item.id, "slug": slugify(excerpt(item.title, 70)) or "concurso", "updated_at": item.fetched_at.date().isoformat()} for item in own]})

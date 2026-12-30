@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from apps.questions import public
+from apps.questions import public, xray
 from apps.questions.mistakes import mistakes_view
 from apps.questions.views import ExamViewSet, QuestionViewSet, SimulationTemplateViewSet, comment_detail, statistics
 
@@ -18,5 +18,8 @@ urlpatterns = router.urls + [
     path("public/questions/", public.question_list, name="public-questions"),
     path("public/questions/<int:pk>/", public.question_detail, name="public-question"),
     path("public/concursos/<int:pk>/", public.concurso_detail, name="public-concurso"),
+    path("public/xray/", xray.xray_list, name="public-xray-list"),
+    path("public/xray/<slug:slug>/", xray.xray_detail, name="public-xray"),
+    path("public/xray/<slug:slug>/<slug:role>/", xray.xray_detail, name="public-xray-role"),
     path("public/sitemap/", public.sitemap, name="public-sitemap"),
 ]

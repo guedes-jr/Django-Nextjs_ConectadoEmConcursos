@@ -10,7 +10,14 @@ export type PublicQuestion = PublicQuestionCard & {
 };
 export type PublicDiscipline = { slug: string; name: string; count: number };
 export type PublicConcurso = Concurso & {
-  slug: string; indexable: boolean; description: string; syllabi: { id: number; role: string; disciplines: { name: string; items: string[] }[] }[];
+  slug: string; indexable: boolean; description: string; xray: string; syllabi: { id: number; role: string; disciplines: { name: string; items: string[] }[] }[];
+};
+export type XrayCard = { slug: string; name: string; logo: string; exams: number; questions: number; years: [number, number] };
+export type Xray = {
+  slug: string; name: string; logo: string; filter: string; role: { slug: string; name: string } | null; roles: { slug: string; name: string; exams: number }[];
+  questions: number; years: [number, number]; others: number; indexable: boolean;
+  exams: { title: string; institution: string; role: string; year: number; questions: number }[];
+  disciplines: { name: string; count: number; percent: number; exams: number; classified: number; topics: { name: string; count: number; percent: number }[] }[];
 };
 type SitemapEntry = { id: number; slug: string; updated_at: string };
 
@@ -32,11 +39,16 @@ export const getPublicDiscipline = (slug: string, page: number) =>
 export const getPublicQuestion = (id: number) => load<PublicQuestion>(`/api/public/questions/${id}/`);
 export const getPublicConcurso = (id: number) => load<PublicConcurso>(`/api/public/concursos/${id}/`);
 export const getOpenConcursos = (page: number, size: number) => load<ConcursoResult>(`/api/concursos/?status=open&limit=${size}&offset=${(page - 1) * size}`);
-export const getSitemap = () => load<{ questions: SitemapEntry[]; disciplines: string[]; concursos: SitemapEntry[] }>("/api/public/sitemap/");
+export const getXrayList = () => load<{ results: XrayCard[] }>("/api/public/xray/");
+export const getXray = (banca: string, role = "") => load<Xray>(`/api/public/xray/${encodeURIComponent(banca)}/${role ? `${encodeURIComponent(role)}/` : ""}`);
+export const getSitemap = () => load<{ questions: SitemapEntry[]; disciplines: string[]; xray?: string[]; concursos: SitemapEntry[] }>("/api/public/sitemap/");
 
 export const siteUrl = () => (process.env.APP_PUBLIC_URL || "http://localhost:3000").replace(/\/$/, "");
 export const questionPath = (item: { id: number; slug: string }) => `/questoes/${item.id}-${item.slug}`;
 export const concursoPath = (item: { id: number; slug: string }) => `/concursos-abertos/${item.id}-${item.slug}`;
+
+export const yearsLabel = ([first, last]: [number, number]) => (first === last ? `${first}` : `${first} a ${last}`);
+export const plural = (count: number, one: string, many: string) => `${count.toLocaleString("pt-BR")} ${count === 1 ? one : many}`;
 
 /** "123-qualquer-coisa" vira 123. */
 export function idFromSlug(slug: string) {

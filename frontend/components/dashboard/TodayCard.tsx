@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarCheck, CheckCircle2, RotateCcw, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarCheck, CheckCircle2, Play, RotateCcw, Sparkles, Target } from "lucide-react";
+import { startDay } from "@/lib/day";
 import { getToday, practiceHref, type Today, type TodayTask } from "@/lib/studies";
 
 const plural = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
@@ -87,6 +88,11 @@ export function TodayCard() {
             );
           })}
         </ol>
+      )}
+      {today && today.tasks.length > 1 && (
+        <button type="button" onClick={() => startDay(today.tasks.map((task) => ({ title: describe(task).title, href: describe(task).href, minutes: task.minutes })))} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 text-sm font-bold !text-white hover:bg-emerald-800 max-sm:w-full">
+          <Play size={16} aria-hidden="true" /> Começar o dia
+        </button>
       )}
       {today && today.left_blocks > 0 && <p className="dashboard-muted mt-3 text-xs">Seu cronograma tem mais {plural(today.left_blocks, "atividade", "atividades")} hoje. <Link href="/study" className="font-semibold underline">Ver cronograma</Link></p>}
       {today && !today.target && today.syllabi_available && (
