@@ -53,6 +53,8 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "openrouter")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 OPENROUTER_ALLOW_PAID = os.getenv("OPENROUTER_ALLOW_PAID", "false").lower() == "true"
+# Correção de discursivas: modelo próprio, que pode ser pago. Vazio deixa o recurso desligado.
+ESSAY_MODEL = os.getenv("ESSAY_MODEL", "").strip()
 OPENROUTER_TIMEOUT = int(os.getenv("OPENROUTER_TIMEOUT", "45"))
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")

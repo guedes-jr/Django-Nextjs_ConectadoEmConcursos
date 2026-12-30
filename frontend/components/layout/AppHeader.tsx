@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, BookOpen, Brain, Calculator, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, Gift, HelpCircle, History, Landmark, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Newspaper, NotebookPen, Presentation, ReceiptText, RotateCcw, Send, Shield, Star, Trophy, User, Users, X } from "lucide-react";
+import { Bell, BookOpen, Brain, Calculator, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, Gift, HelpCircle, History, Landmark, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Newspaper, NotebookPen, PenLine, Presentation, ReceiptText, RotateCcw, Send, Shield, Star, Trophy, User, Users, X } from "lucide-react";
 import { useMe } from "@/lib/useMe";
 import { backendUrl } from "@/lib/admin";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -29,6 +29,7 @@ const groups = [
   { title: "Estudos & planejamento", items: [
     { label: "Caderno de Erros", href: "/erros", icon: RotateCcw },
     { label: "Cadernos de Questões", href: "/notebooks", icon: ClipboardList },
+    { label: "Discursivas", href: "/discursivas", icon: PenLine },
     { label: "Meus Flashcards", href: "/flashcards", icon: Brain },
     { label: "Minhas Anotações", href: "/notes", icon: NotebookPen },
     { label: "Resumos", href: "/summaries", icon: FileText },
@@ -70,7 +71,7 @@ export function AppHeader() {
   const [openUser, setOpenUser] = useState(false);
   const [openMobile, setOpenMobile] = useState(false);
   const [openAlerts, setOpenAlerts] = useState(false);
-  const [alerts, setAlerts] = useState<Pick<StudyAlerts, "blocks_today" | "reviews_due" | "exam_in_days" | "plan_ending" | "referrals">>({ blocks_today: 0, reviews_due: 0, exam_in_days: null, plan_ending: null, referrals: false });
+  const [alerts, setAlerts] = useState<Pick<StudyAlerts, "blocks_today" | "reviews_due" | "exam_in_days" | "plan_ending" | "referrals" | "essays">>({ blocks_today: 0, reviews_due: 0, exam_in_days: null, plan_ending: null, referrals: false, essays: false });
   useEffect(() => { setOpenMore(false); setOpenUser(false); setOpenMobile(false); setOpenAlerts(false); }, [pathname]);
   useEffect(() => {
     let alive = true;
@@ -79,7 +80,8 @@ export function AppHeader() {
     const interval = window.setInterval(load, 60000);
     return () => { alive = false; window.clearInterval(interval); };
   }, []);
-  const visibleGroups = alerts.referrals ? groups : groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/indicar") }));
+  const hidden = [!alerts.referrals && "/indicar", !alerts.essays && "/discursivas"];
+  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => !hidden.includes(item.href)) }));
   const ending = alerts.plan_ending;
   const alertCount = alerts.blocks_today + alerts.reviews_due + (ending ? 1 : 0);
   const endingText = ending && `${ending.trial ? "Seu teste grátis" : `Seu plano ${ending.plan}`} ${ending.ended ? "terminou" : ending.days === 0 ? "termina hoje" : `termina em ${ending.days} dia${ending.days > 1 ? "s" : ""}`}. ${ending.trial ? "Assinar" : ending.ended ? "Assinar de novo" : "Renovar"}`;

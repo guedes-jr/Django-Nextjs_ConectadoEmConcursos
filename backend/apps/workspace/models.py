@@ -146,3 +146,35 @@ class ExamSubmission(models.Model):
     @property
     def is_converted(self) -> bool:
         return self.converted_run_id is not None
+
+
+class Essay(models.Model):
+    """Discursiva corrigida por IA. A nota é sempre uma estimativa."""
+
+    class Kind(models.TextChoices):
+        ESSAY = "redacao", "Redação"
+        QUESTION = "discursiva", "Questão discursiva"
+
+    class Status(models.TextChoices):
+        PROCESSING = "processing", "Em correção"
+        DONE = "done", "Corrigida"
+        FAILED = "failed", "Não corrigida"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="essays")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    prompt = models.TextField()
+    reference = models.TextField(blank=True)  # Padrão de resposta da banca, se o aluno tiver.
+    text = models.TextField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PROCESSING)
+    result = models.JSONField(default=dict, blank=True)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)
+    model = models.CharField(max_length=80, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=1)
+    started_at = models.DateTimeField()
+    # Excluir apaga os textos, mas a linha fica para o crédito usado continuar contando.
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["user", "started_at"])]

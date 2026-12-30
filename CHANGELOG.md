@@ -6,6 +6,7 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Discursivas com IA em `/discursivas`: nota estimada por critério, trechos a melhorar e créditos mensais definidos em cada plano (10 no Avançado).
 - Admin → Raio-X das bancas: cadastro de provas só com os números por disciplina e o link oficial, sem copiar questões.
 - Raio-X da banca em `/raio-x`: disciplinas e assuntos que mais caem por banca e cargo, com o tamanho da amostra. Páginas com uma única prova ficam fora do Google.
 - Botão “Começar o dia” no Painel: leva o aluno de uma tarefa à outra, com a etapa atual visível nas páginas.

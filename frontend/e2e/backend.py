@@ -50,6 +50,15 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     NewsArticle.objects.create(source="e2e", external_id="news", origin="imported", slug="noticia-automatica",
                                title="Notícia automática de concurso", category="Prazos", body="Atualização da fonte.",
                                source_url="https://example.test/noticia", editorial_status="published", is_published=True)
+    # Synthetic grader: the essay flow runs without contacting any AI provider.
+    import json
+    from apps.workspace import essays
+    essays.configured = lambda: True
+    essays.ask_model = lambda messages: (json.dumps({
+        "criterios": {"tema": {"nota": 20, "comentario": "O texto atende ao tema."}, "conteudo": {"nota": 18, "comentario": "Faltam dados que sustentem os argumentos."},
+                      "organizacao": {"nota": 17, "comentario": "Boa divisão em parágrafos."}, "norma": {"nota": 10, "comentario": "Há desvios de concordância."}},
+        "resumo": "Bom começo, com argumentos a desenvolver.", "pontos_fortes": ["Tema bem delimitado"],
+        "melhorias": [{"trecho": "Os ônibus está lotado", "problema": "O verbo deve concordar com o sujeito no plural.", "sugestao": "Os ônibus estão lotados"}]}), "synthetic")
     try:
         call_command("runserver", "127.0.0.1:8100", use_reloader=False, verbosity=0)
     finally:

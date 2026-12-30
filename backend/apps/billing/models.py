@@ -30,6 +30,7 @@ class Plan(models.Model):
     advanced_tools = models.BooleanField(default=False)
     full_exam = models.BooleanField(default=False)
     syllabus_progress = models.BooleanField(default=False)
+    essays_monthly = models.PositiveIntegerField(default=0)  # Correções de discursivas por IA.
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 

@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.billing.referrals import is_open, program
+from apps.workspace.essays import configured as essays_configured
 from apps.billing.services import plan_ending
 from apps.questions.models import QuestionReview, UserAnswer
 from .models import StudyBlock, StudyInterval, StudyPlan, StudySession
@@ -512,4 +513,5 @@ def alerts(request):
         "plans": plans.count(),
         "plan_ending": plan_ending(request.user),
         "referrals": is_open(program()),
+        "essays": essays_configured(),
     })

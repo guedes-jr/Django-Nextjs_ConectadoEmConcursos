@@ -95,6 +95,7 @@ export type PlanLimits = {
   advanced_tools: boolean;
   full_exam: boolean;
   syllabus_progress: boolean;
+  essays_monthly: number;
 };
 
 export type Plan = PlanLimits & {

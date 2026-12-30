@@ -86,3 +86,13 @@ migrações pendentes. Build e ensaio isolado passaram no servidor. Evidências 
 Publicado por overlay com manifesto sobre `5e50bd3`, mantendo os recursos das
 releases anteriores. As alterações locais ainda precisam acompanhar o próximo
 commit/push. Não houve exclusão de banco nem envio de mensagens.
+
+## Correção de discursivas
+
+- `ESSAY_MODEL` define o modelo no OpenRouter. Vazio: recurso desligado e fora do menu.
+- Não use `openrouter/free`: em 30/12/2026, só 2 de 6 correções de teste vieram completas, e o mesmo
+  texto recebeu 34 e 49 pontos.
+- Modelos pagos exigem saldo no OpenRouter. Defina também um limite de gasto na chave.
+- Os créditos por mês ficam em Admin → Planos (`essays_monthly`). Correção que falha não gasta crédito.
+- O pedido usa `data_collection: deny` e não leva nome, e-mail ou identificador do aluno.
+- Uma correção travada vira "não corrigida" após cinco minutos, e o aluno pode tentar de novo.
