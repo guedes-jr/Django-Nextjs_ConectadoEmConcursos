@@ -243,6 +243,17 @@ html.dark input[type="number"], html.dark textarea, html.dark select {
 }
 html.dark input::placeholder, html.dark textarea::placeholder { color: #475569; }
 
+/* Preenchimento automático: sem o fundo claro que o navegador aplica dentro do campo. */
+.auth-input:-webkit-autofill, .auth-input:-webkit-autofill:hover, .auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a;
+  caret-color: #0f172a;
+  transition: background-color 9999s ease-out 0s;
+}
+html.dark .auth-input:-webkit-autofill, html.dark .auth-input:-webkit-autofill:hover, html.dark .auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #f1f5f9;
+}
+
 /* --- Button --------------------------------------------------------------- */
 button[class*="bg-indigo"], a[class*="bg-indigo"] { color: #ffffff; }
 button[class*="bg-destructive"] { background-color: #dc2626; color: #ffffff; }

@@ -36,12 +36,12 @@ function Item({ ok, label }: { ok: boolean; label: string }) {
         className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${
           ok
             ? "bg-green-600 border-green-600 text-white"
-            : "bg-transparent border-slate-300 dark:border-slate-700 text-slate-400"
+            : "bg-transparent border-slate-400 dark:border-slate-500 text-slate-500 dark:text-slate-400"
         }`}
       >
         {ok ? "✓" : "•"}
       </span>
-      <span className={ok ? "text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400"}>
+      <span className={ok ? "text-slate-700 dark:text-slate-200" : "text-slate-600 dark:text-slate-300"}>
         {label}
       </span>
     </div>
@@ -50,35 +50,35 @@ function Item({ ok, label }: { ok: boolean; label: string }) {
 
 export function PasswordChecklist({ password, confirm }: Props) {
   const rules = [
-    { ok: minLength(password, 8), label: "Mínimo de 8 caracteres" },
-    { ok: hasLower(password), label: "Pelo menos 1 letra minúscula" },
-    { ok: hasUpper(password), label: "Pelo menos 1 letra maiúscula" },
-    { ok: hasNumber(password), label: "Pelo menos 1 número" },
-    { ok: hasSymbol(password), label: "Pelo menos 1 símbolo (ex: !@#)" },
-    { ok: password.length === 0 ? false : notOnlyNumbers(password), label: "Não pode conter apenas números" },
+    { ok: minLength(password, 8), label: "8 caracteres ou mais" },
+    { ok: hasLower(password), label: "1 letra minúscula" },
+    { ok: hasUpper(password), label: "1 letra maiúscula" },
+    { ok: hasNumber(password), label: "1 número" },
+    { ok: hasSymbol(password), label: "1 símbolo (ex.: !@#)" },
+    { ok: password.length === 0 ? false : notOnlyNumbers(password), label: "Não só números" },
   ];
 
   const confirmOk =
     typeof confirm === "string" ? password.length > 0 && password === confirm : null;
 
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2">
+    <div className="mt-3 rounded-xl border border-slate-200! dark:border-slate-700! bg-slate-50! dark:bg-slate-950/60! p-4 space-y-2">
       <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-        Requisitos de senha (compatível com Django)
+        Sua senha precisa ter
       </div>
 
-      <div className="space-y-1">
+      <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
         {rules.map((r) => (
           <Item key={r.label} ok={r.ok} label={r.label} />
         ))}
 
         {confirmOk !== null && (
-          <Item ok={confirmOk} label="As senhas conferem" />
+          <Item ok={confirmOk} label="Senhas iguais" />
         )}
       </div>
 
       <div className="pt-2 text-xs text-slate-500 dark:text-slate-400">
-        Obs.: o Django ainda pode rejeitar por “senha muito comum” ou parecida com seu e-mail/nome.
+        Evite senhas muito comuns ou parecidas com seu nome e e-mail.
       </div>
     </div>
   );

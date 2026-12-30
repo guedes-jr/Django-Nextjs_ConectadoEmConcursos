@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Tela de login e cadastro redesenhada: campos visíveis no tema escuro, opção de mostrar a senha, rótulos ligados aos campos e requisitos de senha em linguagem simples.
+
 - Login com Google: credenciais lidas do ambiente, ligação segura à conta de mesmo e-mail e fim do erro 500 quando faltam credenciais; o botão só aparece quando o recurso está configurado.
 
 - "O que estudar hoje" no Painel: até quatro tarefas por dia (revisões, cronograma, ponto fraco e assunto novo do edital), por regras fixas e dentro do tempo do aluno. Edital verticalizado por concurso e cargo, com progresso por assunto nos planos pagos. No administrativo, lista de assuntos por disciplina, separação do conteúdo programático colado e classificação de questões por IA, com estimativa prévia e aprovação obrigatória. Veja [docs/edital-e-assuntos.md](docs/edital-e-assuntos.md).

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Camera } from "lucide-react";
 
 type Props = {
   displayName: string;
@@ -43,7 +44,7 @@ export default function AvatarInput({ displayName, value, onChange }: Props) {
   return (
     <div className="flex items-center gap-4">
       <div className="relative">
-        <div className="h-16 w-16 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+        <div className="h-16 w-16 rounded-full overflow-hidden border border-slate-200 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -58,14 +59,15 @@ export default function AvatarInput({ displayName, value, onChange }: Props) {
           )}
         </div>
 
-        <label className="absolute -bottom-2 left-1/2 -translate-x-1/2 cursor-pointer">
-          <div className="h-9 w-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow border-2 border-white dark:border-slate-900">
-            📷
-          </div>
+        <label className="absolute -bottom-1 -right-1 cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-blue-500">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-blue-600 text-white ring-2 ring-white hover:bg-blue-700 dark:ring-slate-900">
+            <Camera size={15} aria-hidden="true" />
+          </span>
           <input
             type="file"
+            aria-label="Escolher foto de perfil"
             accept="image/png,image/jpeg,image/jpg,image/webp"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0] ?? null;
               onChange(file);
@@ -76,10 +78,10 @@ export default function AvatarInput({ displayName, value, onChange }: Props) {
 
       <div className="flex-1">
         <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          Foto de perfil
+          Foto de perfil (opcional)
         </div>
         <div className="text-xs text-slate-600 dark:text-slate-400">
-          PNG/JPG. Você pode trocar depois.
+          PNG, JPG ou WebP. Você pode trocar depois.
         </div>
       </div>
     </div>

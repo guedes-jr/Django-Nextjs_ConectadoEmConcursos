@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { http } from "@/lib/http";
+import { Lock, Mail, User } from "lucide-react";
+import { AuthField } from "@/components/auth/AuthField";
 import AvatarInput from "@/components/auth/AvatarInput";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 
@@ -31,53 +33,13 @@ function safeNextPath(value: string | null) {
   }
 }
 
-function MailIcon(props: React.SVGProps<SVGSVGElement>) {
+function GoogleLogo() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path
-        d="m5.5 7 6.1 4.2a1 1 0 0 0 1.1 0L18.5 7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function LockIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M7.5 11V8.7A4.5 4.5 0 0 1 12 4.2a4.5 4.5 0 0 1 4.5 4.5V11"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M7.2 11h9.6A2.2 2.2 0 0 1 19 13.2v5.6A2.2 2.2 0 0 1 16.8 21H7.2A2.2 2.2 0 0 1 5 18.8v-5.6A2.2 2.2 0 0 1 7.2 11Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
-  );
-}
-
-function UserIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-      <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M5 20a7 7 0 0 1 14 0"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
     </svg>
   );
 }
@@ -272,65 +234,53 @@ export default function LoginPage() {
     forgot: "Enviaremos um link para redefinir sua senha",
   };
 
-  const inputShell =
-    "mt-2 flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 shadow-sm transition focus-within:border-slate-400 focus-within:ring-1 focus-within:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-slate-500";
-  const inputField =
-    "h-full w-full bg-transparent! p-0! border-0! rounded-none! shadow-none! text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500";
+  const primaryButton =
+    "h-12 w-full rounded-xl bg-blue-700 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500";
+  const textLink =
+    "font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-blue-300";
 
   const googleSection = (divider: string) => googleEnabled ? (
     <>
     <button
       onClick={loginGoogle}
-      className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      className="mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300! bg-white! text-sm font-semibold text-slate-800! transition hover:bg-slate-50! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 active:scale-[0.99] dark:border-slate-600! dark:bg-slate-800! dark:text-slate-100! dark:hover:bg-slate-700!"
       type="button"
     >
-      <span className="text-lg font-bold text-[#4285F4]">G</span>
+      <GoogleLogo />
       Continue com sua conta Google
     </button>
     <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">Ao continuar com o Google, você aceita os <a href="/termos-de-uso" className="underline">Termos de Uso</a> e a <a href="/privacidade" className="underline">Política de Privacidade</a>.</p>
     <div className="my-6 flex items-center gap-3">
-      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-600" />
       <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{divider}</span>
-      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-600" />
     </div>
     </>
   ) : <div className="mt-6" />;
 
   return (
-    <main
-      className="relative min-h-screen"
-      style={{
-        backgroundImage: 'url("/backgrounds/background_2.png")',
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
-      }}
-    >
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-center justify-center px-4 py-10">
-        <div className="w-full max-w-xl">
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-center gap-1 text-center">
-              <div className="mx-auto flex h-35 w-35 items-center justify-center overflow-hidden rounded-full">
-                <Image
-                  src="/logos/logo.png"
-                  alt="Logo"
-                  width={80}
-                  height={80}
-                  className="object-cover"
-                  unoptimized
-                />
-              </div>
-              <h1 className="w-full text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Bem vindo ao Conectado em Concursos
+    <main className="relative min-h-screen bg-slate-950">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 bg-cover bg-center"
+        style={{ backgroundImage: 'url("/backgrounds/background_2.png")' }}
+      />
+      <div aria-hidden="true" className="fixed inset-0 bg-black/40 dark:bg-slate-950/70" />
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-center justify-center px-4 py-8">
+        <div className="w-full max-w-lg">
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-9 dark:border-slate-700! dark:bg-slate-900!">
+            <div className="text-center">
+              <Image src="/logos/logo.png" alt="" width={72} height={72} className="mx-auto h-18 w-18 object-contain" unoptimized />
+              <h1 className="mt-4 text-2xl font-bold text-balance text-slate-900 dark:text-white">
+                Bem-vindo ao Conectado em Concursos
               </h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
                 {subtitles[mode]}
               </p>
             </div>
 
             <div
-              className="overflow-hidden"
+              className="-mx-1 overflow-hidden"
               style={{
                 height: containerHeight === "auto" ? undefined : containerHeight,
                 transition: "height 300ms ease",
@@ -346,11 +296,11 @@ export default function LoginPage() {
                   }}
                   aria-hidden={mode !== "login"}
                   inert={mode === "register" || mode === "forgot"}
-                  className="w-full shrink-0"
+                  className="w-full shrink-0 px-1 pb-1"
                 >
                   {googleSection("ou")}
                   {error && (
-                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300">
+                    <div role="alert" className="mb-4 rounded-lg border border-red-200! bg-red-50! px-4 py-3 text-sm text-red-700! dark:border-red-800! dark:bg-red-950! dark:text-red-200!">
                       {error}
                     </div>
                   )}
@@ -361,49 +311,31 @@ export default function LoginPage() {
                     }}
                     className="space-y-4"
                   >
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        E-mail
-                      </label>
-                      <div className={inputShell}>
-                        <MailIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    <AuthField label="E-mail" icon={Mail}
                           value={email}
                           onChange={(event) => setEmail(event.target.value)}
-                          className={inputField}
                           placeholder="seu_email@example.com"
                           type="email"
                           autoComplete="email"
                           required
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Senha
-                      </label>
-                      <div className={inputShell}>
-                        <LockIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    />
+                    <AuthField label="Senha" icon={Lock}
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
-                          className={inputField}
                           placeholder="••••••••"
                           type="password"
                           autoComplete="current-password"
                           required
-                        />
-                      </div>
-                    </div>
+                    />
                     <button
                       disabled={loading}
-                      className="h-10 w-full rounded-lg bg-blue-900 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                      className={primaryButton}
                       type="submit"
                     >
                       {loading ? "Entrando..." : "Entrar"}
                     </button>
                   </form>
-                  <div className="mt-6 flex items-center justify-between text-sm">
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
                     <button
                       type="button"
                       onClick={() => setMode("forgot")}
@@ -416,7 +348,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setMode("register")}
-                        className="font-semibold text-slate-900 hover:underline dark:text-slate-100"
+                        className={textLink}
                       >
                         Cadastre-se
                       </button>
@@ -430,12 +362,12 @@ export default function LoginPage() {
                   }}
                   aria-hidden={mode !== "register"}
                   inert={mode === "login" || mode === "forgot"}
-                  className="w-full shrink-0"
+                  className="w-full shrink-0 px-1 pb-1"
                 >
                   {googleSection("ou cadastre-se com e-mail")}
 
                   {globalErrors.length > 0 && (
-                    <div className="mb-4 rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/40 p-4">
+                    <div role="alert" className="mb-4 rounded-xl border border-red-200! dark:border-red-800! bg-red-50! dark:bg-red-950! p-4">
                       <div className="text-sm font-semibold text-red-700 dark:text-red-300">
                         Não foi possível criar a conta
                       </div>
@@ -447,27 +379,16 @@ export default function LoginPage() {
                     </div>
                   )}
 
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Foto de perfil (opcional)
-                      </label>
-                      <div className="mt-2">
-                        <AvatarInput
+                      <AvatarInput
                           displayName={username || email}
                           value={avatarFile}
                           onChange={setAvatarFile}
                         />
-                      </div>
                     </div>
 
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        E-mail
-                      </label>
-                      <div className={inputShell}>
-                        <MailIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    <AuthField label="E-mail" icon={Mail} errors={fieldErrors.email}
                           value={email}
                           onChange={(e) => {
                             const nextEmail = e.target.value;
@@ -492,98 +413,45 @@ export default function LoginPage() {
 
                             setEmailHasAt(true);
                           }}
-                          className={inputField}
                           placeholder="voce@exemplo.com"
                           type="email"
                           autoComplete="email"
-                        />
-                      </div>
-                      {fieldErrors.email?.length ? (
-                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                          {fieldErrors.email.join(" ")}
-                        </p>
-                      ) : null}
-                    </div>
+                    />
 
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Nome de usuário
-                      </label>
-                      <div className={inputShell}>
-                        <UserIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    <AuthField label="Nome de usuário" icon={User} errors={fieldErrors.username} hint="Sugerido a partir do seu e-mail. Você pode mudar."
                           value={username}
                           onChange={(e) => {
                             const v = sanitizeUsername(e.target.value);
                             setUsername(v);
                             setUsernameDirty(v.length > 0);
                           }}
-                          className={inputField}
                           placeholder="seu_usuario"
                           type="text"
                           autoComplete="username"
-                        />
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Sugestão automática baseada no seu e-mail (você pode editar).
-                      </p>
-                      {fieldErrors.username?.length ? (
-                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                          {fieldErrors.username.join(" ")}
-                        </p>
-                      ) : null}
-                    </div>
+                    />
 
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Senha
-                      </label>
-                      <div className={inputShell}>
-                        <LockIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    <AuthField label="Senha" icon={Lock} errors={fieldErrors.password1}
                           value={password1}
                           onChange={(e) => setPassword1(e.target.value)}
-                          className={inputField}
                           placeholder="••••••••"
                           type="password"
                           autoComplete="new-password"
-                        />
-                      </div>
-                      {fieldErrors.password1?.length ? (
-                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                          {fieldErrors.password1.join(" ")}
-                        </p>
-                      ) : null}
-                    </div>
+                    />
 
-                    <div>
-                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Confirmar senha
-                      </label>
-                      <div className={inputShell}>
-                        <LockIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                        <input
+                    <AuthField label="Confirmar senha" icon={Lock} errors={fieldErrors.password2}
                           value={password2}
                           onChange={(e) => setPassword2(e.target.value)}
-                          className={inputField}
                           placeholder="••••••••"
                           type="password"
                           autoComplete="new-password"
-                        />
-                      </div>
-                      {fieldErrors.password2?.length ? (
-                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                          {fieldErrors.password2.join(" ")}
-                        </p>
-                      ) : null}
-                    </div>
+                    />
 
                     <PasswordChecklist password={password1} confirm={password2} />
 
                     <div>
                       <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
-                        <input checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" type="checkbox" />
-                        <span>Li e aceito os <a href="/termos-de-uso" className="font-medium text-blue-700 hover:underline dark:text-blue-300">Termos de Uso</a> e a <a href="/privacidade" className="font-medium text-blue-700 hover:underline dark:text-blue-300">Política de Privacidade</a>.</span>
+                        <input checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" type="checkbox" />
+                        <span>Li e aceito os <a href="/termos-de-uso" className="font-medium text-blue-700 underline hover:no-underline dark:text-blue-300">Termos de Uso</a> e a <a href="/privacidade" className="font-medium text-blue-700 underline hover:no-underline dark:text-blue-300">Política de Privacidade</a>.</span>
                       </label>
                       {fieldErrors.accepted_terms?.length ? <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.accepted_terms.join(" ")}</p> : null}
                     </div>
@@ -591,7 +459,7 @@ export default function LoginPage() {
                     <button
                       onClick={submitRegister}
                       disabled={registerLoading || !canSubmit}
-                      className="h-10 w-full rounded-lg bg-blue-900 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                      className={primaryButton}
                       type="button"
                     >
                       {registerLoading ? "Criando conta..." : "Criar conta"}
@@ -603,7 +471,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setMode("login")}
-                      className="font-semibold text-slate-900 hover:underline dark:text-slate-100"
+                      className={textLink}
                     >
                       Entrar
                     </button>
@@ -616,34 +484,25 @@ export default function LoginPage() {
                   }}
                   aria-hidden={mode !== "forgot"}
                   inert={mode === "login" || mode === "register"}
-                  className="w-full shrink-0"
+                  className="w-full shrink-0 px-1 pb-1"
                 >
                   {resetSent ? (
-                    <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <div className="mt-6 rounded-lg border border-emerald-200! bg-emerald-50! px-4 py-3 text-sm text-emerald-800! dark:border-emerald-800! dark:bg-emerald-950! dark:text-emerald-200!">
                       Se esse e-mail existir, você receberá um link de redefinição.
                     </div>
                   ) : (
                     <div className="mt-6 space-y-3">
-                      <div>
-                        <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                          E-mail
-                        </label>
-                        <div className={inputShell}>
-                          <MailIcon className="h-5 w-5 text-slate-400 dark:text-slate-500" />
-                          <input
+                      <AuthField label="E-mail" icon={Mail}
                             value={resetEmail}
                             onChange={(e) => setResetEmail(e.target.value)}
-                            className={inputField}
                             placeholder="seu_email@example.com"
                             type="email"
                             autoComplete="email"
-                          />
-                        </div>
-                      </div>
+                      />
                       <button
                         onClick={sendReset}
                         disabled={resetLoading}
-                        className="h-10 w-full rounded-lg bg-blue-900 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                        className={primaryButton}
                         type="button"
                       >
                         {resetLoading ? "Enviando..." : "Enviar link"}
