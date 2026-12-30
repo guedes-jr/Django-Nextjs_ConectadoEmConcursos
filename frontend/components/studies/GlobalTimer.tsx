@@ -8,7 +8,7 @@ const key = "study-timer";
 
 export function GlobalTimer() {
   const [state, setState] = useState<State | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(25);
   useEffect(() => { const load = () => { const raw = sessionStorage.getItem(key); setState(raw ? JSON.parse(raw) : null); }; load(); addEventListener("study-timer", load); return () => removeEventListener("study-timer", load); }, []);

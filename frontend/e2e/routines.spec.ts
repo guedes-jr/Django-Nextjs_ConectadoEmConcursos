@@ -13,7 +13,7 @@ test("create and edit routine schedule without running it and use mobile diagnos
   page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({ colorScheme: "dark" });
   await login(page);
-  await expect(page.getByRole("heading", { name: "Rotinas e monitoramento", exact: true })).toHaveCSS("color", /^(rgb\(248, 250, 252\)|oklch\(0\.984 0\.003 247\.858\))$/);
+  await expect(page.getByRole("heading", { name: "Rotinas e monitoramento", exact: true })).toHaveCSS("color", /^(rgb\(248, 250, 252\)|oklch\(0\.984 0\.003 247\.858\)|lab\(98\.1434 -0\.369519 -1\.05966\))$/);
   await expect(page.getByRole("table", { name: "Agendamentos de rotinas" })).toBeVisible();
   await page.getByRole("button", { name: "Adicionar rotina", exact: true }).click();
   const dialog = page.getByRole("dialog");

@@ -34,11 +34,11 @@ test("invalid login displays an error", async ({page}) => {
   await expect(page.getByText("E-mail ou senha inválidos.")).toBeVisible();
 });
 
-test("student selects a free plan and payment outage preserves access", async ({page}) => {
+test("student starts on the free plan and payment outage preserves access", async ({page}) => {
   await login(page, "student", "/plans");
-  await page.getByRole("button", {name: "Selecionar", exact: true}).click();
-  await expect(page.getByText("Plano gratuito ativado.")).toBeVisible();
-  await expect(page.getByText("Acesso ativo", {exact: false})).toBeVisible();
+  await expect(page.getByRole("button", {name: "Plano atual", exact: true})).toBeDisabled();
+  await expect(page.getByRole("definition").filter({hasText: /^Grátis$/})).toBeVisible();
+  await expect(page.getByRole("definition").filter({hasText: /^Ativa$/})).toBeVisible();
   await page.getByRole("button", {name: "Assinar", exact: true}).first().click();
   await expect(page.getByText("Pagamento ainda não configurado; nenhuma cobrança foi iniciada.")).toBeVisible();
   await expect(page.getByRole("button", {name: "Plano atual", exact: true})).toBeDisabled();

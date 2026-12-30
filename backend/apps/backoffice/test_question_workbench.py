@@ -112,4 +112,4 @@ class QuestionWorkbenchTests(TestCase):
         response=self.client.get("/api/backoffice/content/editorial/provas/?options=1")
         self.assertEqual(response.status_code,200)
         self.assertEqual(len(response.data["results"]),201)
-        self.assertEqual(set(response.data["results"][0]),{"id","title","banca","year"})
+        self.assertEqual(set(response.data["results"][0]),{"id","title","banca","year","role","is_published","concurso"})

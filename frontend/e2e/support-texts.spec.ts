@@ -25,7 +25,7 @@ test('create a shared text, link an existing question and expand during resoluti
  await expect(dialog).toBeHidden();
  await expect(page.getByRole('table').getByText('Crônica para interpretação E2E',{exact:false})).toBeVisible();
  await page.goto('/admin/questoes');
- await page.getByRole('table').getByRole('button',{name:'Texto de apoio',exact:true}).first().click();
+ await page.getByRole('row').filter({hasText:'Concordância verbal: qual alternativa está correta?'}).getByRole('button',{name:'Texto de apoio',exact:true}).click();
  dialog=page.getByRole('dialog');
  await dialog.getByLabel('Pesquisar texto',{exact:true}).fill('Crônica');
  await expect(dialog.locator('select option').filter({hasText:'Crônica para interpretação E2E'})).toHaveCount(1);

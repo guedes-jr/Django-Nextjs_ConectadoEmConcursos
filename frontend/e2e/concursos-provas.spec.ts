@@ -48,11 +48,14 @@ test("provas standard preserves fields and links, edits year and confirms public
   const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
   await login(page,"/admin/provas");
   const response=await post(page,"/api/backoffice/content/editorial/concursos/",{title:"Vínculo Provas E2E",organization:"TJ"});expect(response.status()).toBe(201);
+  expect((await post(page,"/api/backoffice/content/bancas/",{name:"FGV",slug:"fgv-e2e"})).status()).toBe(201);
   await page.reload();
   await page.getByRole("button",{name:"Nova prova",exact:true}).first().click();
   const dialog=page.getByRole("dialog");
   await dialog.getByLabel("Título").fill("Prova de revisão E2E");
-  await dialog.getByLabel("Banca",{exact:false}).fill("FGV");
+  await dialog.getByLabel("Pesquisar banca por nome ou sigla",{exact:true}).fill("FGV");
+  await dialog.getByLabel("Banca organizadora",{exact:true}).click();
+  await page.getByRole("option",{name:"FGV",exact:true}).click();
   await dialog.getByLabel("Ano",{exact:false}).fill("2025");
   await dialog.getByLabel("Nível",{exact:true}).fill("Superior");
   await dialog.getByLabel("UF",{exact:true}).fill("SE");
@@ -68,7 +71,7 @@ test("provas standard preserves fields and links, edits year and confirms public
   await expect(page.getByRole("table").getByText("FGV · 2026 · SE",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Publicar prova Prova de revisão E2E",exact:true}).click();
   await dialog.getByRole("button",{name:"Confirmar",exact:true}).click();await expect(dialog).toBeHidden();
-  await expect(page.getByRole("table").getByText("Publicado",{exact:true})).toBeVisible();
+  await expect(page.getByRole("row").filter({hasText:"Prova de revisão E2E"}).getByText("Publicado",{exact:true})).toBeVisible();
   await page.getByLabel("Buscar provas",{exact:true}).fill("FGV");await expect(page).toHaveURL(/search=FGV/);
   await page.reload();await expect(page.getByLabel("Buscar provas",{exact:true})).toHaveValue("FGV");
   await expect(page.getByRole("table").getByText("Prova de revisão E2E",{exact:true})).toBeVisible();

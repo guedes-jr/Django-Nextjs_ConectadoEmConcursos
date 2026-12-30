@@ -20,15 +20,17 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     from django.contrib.auth.models import Group
     from django.utils import timezone
     from allauth.account.models import EmailAddress
-    from apps.billing.models import PaymentEvent
+    from apps.billing.models import PaymentEvent, Plan, Subscription
     from apps.questions.models import Question
 
     call_command("migrate", verbosity=0, interactive=False)
-    for name, staff, superuser in [("student", False, False), ("limited", True, False), ("admin", True, True)]:
+    for name, staff, superuser in [("student", False, False), ("subscriber", False, False), ("limited", True, False), ("admin", True, True)]:
         user = get_user_model().objects.create_user(name, email=f"{name}@example.test", password="E2e-only!Password-482", is_staff=staff, is_superuser=superuser)
         EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         if staff:
             user.groups.add(Group.objects.get(name="Administrador"))
+    # New accounts start on the free plan; full-exam simulations need a paid one.
+    Subscription.objects.filter(user__username="subscriber").update(plan=Plan.objects.get(slug="padrao"))
     PaymentEvent.objects.create(event_id="evt_synthetic", invoice_id="in_synthetic", type="payment.succeeded",
                                 amount_minor=12345, currency="brl", paid_at=timezone.now(),
                                 plan_slug="padrao", plan_name="Padrão E2E", billing_cycle="mensal")

@@ -186,6 +186,21 @@ class QuestionAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
 
+    def test_statistics_daily_chart_counts_answers_per_day(self):
+        questions = self._new_questions(3)
+        UserAnswer.objects.bulk_create([
+            UserAnswer(user=self.user, question=question, selected_answer=0, is_correct=index != 0)
+            for index, question in enumerate(questions)
+        ])
+        yesterday = timezone.now() - timedelta(days=1)
+        UserAnswer.objects.filter(user=self.user, question=questions[2]).update(created_at=yesterday)
+        response = self.client.get("/api/statistics/")
+        self.assertEqual(response.status_code, 200)
+        daily = response.data["daily"]
+        self.assertEqual(len(daily), 7)
+        self.assertEqual([(day["total"], day["correct"], day["accuracy"]) for day in daily[-2:]], [(1, 1, 100), (2, 1, 50)])
+        self.assertEqual(sum(day["total"] for day in daily), 3)
+
     def test_paid_plan_has_no_daily_question_limit(self):
         subscribe(self.user, "padrao")
         answered = self._new_questions(6)

@@ -517,7 +517,7 @@ def statistics(request):
         chart_end = today.isoformat()
 
     daily_rows = {
-        row["day"]: row
+        row["day"].isoformat(): row
         for row in answers.filter(
             created_at__date__gte=chart_start,
             created_at__date__lte=chart_end,

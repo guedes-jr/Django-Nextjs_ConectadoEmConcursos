@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // OCR runtime copied from node_modules by scripts/prepare-ocr.mjs.
+    "public/ocr/**",
     // Generated UI catalog kept for future pages, but not part of the app yet.
     "components/ui/**",
   ]),
