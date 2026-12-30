@@ -1,5 +1,5 @@
 [Unit]
-Description=Publicação de avisos e notícias agendados do Conectado
+Description=Publicação de conteúdo agendado e busca de concursos do Conectado
 After=network.target redis-server.service
 
 [Service]
@@ -8,8 +8,8 @@ User=deploy
 Group=www-data
 WorkingDirectory=/var/www/conectado-em-concursos/backend
 Environment=DJANGO_ENV=production
-ExecStart=/var/www/conectado-em-concursos/backend/.venv/bin/python manage.py run_scheduled_routines --routine publish_notifications --routine publish_news
-TimeoutStartSec=660
+ExecStart=/var/www/conectado-em-concursos/backend/.venv/bin/python manage.py run_scheduled_routines --routine publish_notifications --routine publish_news --routine sync_sources --routine archive_old_news
+TimeoutStartSec=1380
 UMask=0027
 NoNewPrivileges=true
 PrivateTmp=true

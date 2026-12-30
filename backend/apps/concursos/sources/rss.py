@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 
 import requests
 
-from .base import BaseAdapter, NewsItem
+from .base import BaseAdapter, NewsItem, SourceError
 from .pci import USER_AGENT
 
 _MEDIA_NS = "http://search.yahoo.com/mrss/"
@@ -109,7 +109,7 @@ class RssNewsAdapter(BaseAdapter):
         self.title_filter = (title_filter or "").lower()
         self.timeout = timeout
 
-    def fetch_page(self) -> str | None:
+    def fetch_page(self) -> str:
         try:
             response = requests.get(
                 self.feed_url,
@@ -117,20 +117,18 @@ class RssNewsAdapter(BaseAdapter):
                 timeout=self.timeout,
             )
             response.raise_for_status()
-            response.encoding = "utf-8"
-            return response.text
-        except requests.RequestException:
-            return None
+        except requests.RequestException as exc:
+            raise SourceError(f"o feed não respondeu ({type(exc).__name__})") from exc
+        response.encoding = "utf-8"
+        return response.text
 
     def fetch_news(self) -> list[NewsItem]:
         xml_text = self.fetch_page()
-        if not xml_text:
-            return []
         try:
             root = ET.fromstring(xml_text)
             items = _read_atom(xml_text) if root.tag.endswith("feed") else _read_rss(xml_text)
-        except (ET.ParseError, ValueError):
-            return []
+        except (ET.ParseError, ValueError) as exc:
+            raise SourceError("o feed veio em formato inesperado") from exc
         items = [item for item in items
                  if not self.title_filter or self.title_filter in item.title.lower()]
         for item in items:

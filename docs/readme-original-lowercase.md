@@ -203,7 +203,7 @@ são coletados de fontes abertas, normalizados e gravados no banco de forma idem
 
 ```bash
 cd backend
-python manage.py sync_sources                # PCI (concursos+notícias) e Google Notícias
+python manage.py sync_sources                # PCI (concursos) e Google Notícias
 python manage.py sync_sources --source pci --no-news
 python manage.py sync_sources --dry-run      # simula sem gravar
 ```

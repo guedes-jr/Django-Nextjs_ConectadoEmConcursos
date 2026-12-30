@@ -13,8 +13,8 @@ região/UF de cada um. A estrutura é estável:
       <div class="ce"><span>21/10/2026</span></div>
     </div>
 
-Cada item também corresponde a uma notícia do portal, então geramos tanto
-registros de concurso quanto de notícia a partir da mesma leitura.
+Gera somente concursos: a página traz apenas a manchete de cada um, sem texto
+que justifique uma notícia própria.
 """
 
 import re
@@ -23,7 +23,7 @@ from html.parser import HTMLParser
 
 import requests
 
-from .base import BaseAdapter, ConcursoItem, NewsItem
+from .base import BaseAdapter, ConcursoItem, SourceError
 
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -73,7 +73,6 @@ class _PciParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.concursos: list[ConcursoItem] = []
-        self.news: list[NewsItem] = []
         self.region = "Nacional"
         self.state = ""
         self._block: dict | None = None
@@ -205,15 +204,6 @@ class _PciParser(HTMLParser):
             vacancies=parse_vacancies(headline),
             max_salary=parse_salary(headline),
         ))
-        if title:
-            self.news.append(NewsItem(
-                external_id=url,
-                title=title,
-                source="pci",
-                summary=headline,
-                category="Concursos",
-                source_url=url,
-            ))
 
 
 class PciAdapter(BaseAdapter):
@@ -226,7 +216,7 @@ class PciAdapter(BaseAdapter):
         self.timeout = timeout
         self.delay = delay
 
-    def fetch_page(self) -> str | None:
+    def fetch_page(self) -> str:
         try:
             response = requests.get(
                 self.url,
@@ -234,26 +224,17 @@ class PciAdapter(BaseAdapter):
                 timeout=self.timeout,
             )
             response.raise_for_status()
-            response.encoding = "utf-8"
-            return response.text
-        except requests.RequestException:
-            return None
-
-    def _items(self) -> tuple[list[ConcursoItem], list[NewsItem]]:
-        html = self.fetch_page()
-        if not html:
-            return [], []
-        parser = _PciParser()
-        try:
-            parser.feed(html)
-        except Exception:
-            return [], []
-        return parser.concursos, parser.news
+        except requests.RequestException as exc:
+            raise SourceError(f"a página não respondeu ({type(exc).__name__})") from exc
+        response.encoding = "utf-8"
+        return response.text
 
     def fetch_concursos(self) -> list[ConcursoItem]:
-        concursos, _ = self._items()
-        return concursos
-
-    def fetch_news(self) -> list[NewsItem]:
-        _, news = self._items()
-        return news
+        parser = _PciParser()
+        try:
+            parser.feed(self.fetch_page())
+        except ValueError as exc:
+            raise SourceError("a página veio em formato inesperado") from exc
+        if not parser.concursos:
+            raise SourceError("nenhum concurso na página; o formato pode ter mudado")
+        return parser.concursos

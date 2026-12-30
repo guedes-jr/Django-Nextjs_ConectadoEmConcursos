@@ -29,13 +29,12 @@ Exemplo de configuração em settings:
     ]
 """
 
-import json
 import re
 from datetime import datetime, date
 
 import requests
 
-from .base import BaseAdapter, ConcursoItem
+from .base import BaseAdapter, ConcursoItem, SourceError
 from .pci import USER_AGENT
 
 _DATA_RE = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
@@ -99,8 +98,8 @@ class CommunityJsonAdapter(BaseAdapter):
             response = requests.get(self.url, headers=self.headers, timeout=self.timeout)
             response.raise_for_status()
             data = response.json()
-        except (requests.RequestException, json.JSONDecodeError, ValueError):
-            return []
+        except (requests.RequestException, ValueError) as exc:
+            raise SourceError(f"a API não respondeu como esperado ({type(exc).__name__})") from exc
         items_path = self.config.get("items_path") or []
         items = _deep_get(data, items_path)
         return items if isinstance(items, list) else []

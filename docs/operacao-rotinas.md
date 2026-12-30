@@ -20,10 +20,12 @@ O catálogo inicial corresponde às operações já provisionadas no systemd:
 - Publicar avisos administrativos agendados.
 - Publicar artigos/notícias editoriais agendados.
 - Criar backup local do banco e mídia.
+- Buscar concursos e notícias (`sync_sources`), diariamente às 05:00 de America/Sao_Paulo.
+- Arquivar notícias antigas (`archive_old_news`), diariamente às 05:30 de America/Sao_Paulo.
 
 O painel adiciona horários para essas rotinas conhecidas. Não aceita comandos,
 SQL, scripts ou caminhos de arquivos. Outras rotinas precisam entrar no catálogo
-versionado antes de aparecerem na página. Importação/sincronização externa,
+versionado antes de aparecerem na página. Importação de questões,
 restauração e expurgo de auditoria não são habilitados por esta funcionalidade.
 Tarefas avulsas do worker Django Q e crons externos não são administrados aqui.
 
@@ -45,13 +47,25 @@ publicações a cada minuto; backup diário às 03:15 de America/Fortaleza. Essa
 agenda não executa nada sem o dispatcher provisionado. O sinal recente do
 executor aparece quando ele verificou a rotina nos últimos três minutos.
 
+## Busca de concursos e notícias
+
+`sync_sources` lê os concursos abertos do PCI Concursos e as notícias do Google
+Notícias. Os itens entram publicados, com link para a origem. Itens sem mudança não
+são regravados, e o que foi arquivado ou despublicado no admin continua fora do ar.
+Se uma fonte cair ou mudar de formato, as demais são gravadas e a execução fica com
+erro no histórico. As fontes são definidas por `CONCURSOS_SOURCES`.
+
+`archive_old_news` tira do ar as notícias importadas com mais de 6 meses, sem apagar:
+elas ficam como arquivadas e podem ser republicadas. Artigos da equipe (origem manual)
+e notícias fixadas ou em destaque não são afetados.
+
 ## Provisionar o executor
 
 O código não modifica os serviços do servidor ao salvar um horário no navegador.
 Os templates atualizados ficam em `deploy/systemd/`:
 
 - `conectado-concursos-publish.service` chama
-  `manage.py run_scheduled_routines --routine publish_notifications --routine publish_news`.
+  `manage.py run_scheduled_routines --routine publish_notifications --routine publish_news --routine sync_sources --routine archive_old_news`.
 - `conectado-concursos-backup.service` chama
   `manage.py run_scheduled_routines --routine backup`.
 - Ambos os timers verificam a agenda a cada minuto. O horário do backup passou

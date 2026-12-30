@@ -42,6 +42,10 @@ class NewsItem:
     published_at: datetime | None = None
 
 
+class SourceError(Exception):
+    """A fonte não respondeu ou mudou de formato: diferente de "não há itens"."""
+
+
 class BaseAdapter:
     """Contrato que os adaptadores de fonte devem implementar."""
 

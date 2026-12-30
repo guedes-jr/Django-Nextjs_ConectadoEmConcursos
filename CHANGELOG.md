@@ -6,6 +6,9 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Rotina diária "Buscar concursos e notícias" em Rotinas e monitoramento. Falha de uma fonte passa a aparecer como erro, notícias despublicadas não voltam ao ar e concursos do PCI deixam de gerar notícias só com o título.
+- Rotina diária "Arquivar notícias antigas": tira do ar, sem apagar, as notícias importadas com mais de 6 meses; artigos da equipe, fixados ou em destaque são mantidos.
+
 - Concursos com prazo vencido passam a contar como encerrados na lista, nos filtros e no painel; os abertos vêm primeiro, começando pelos que têm edital verticalizado, agora com selo.
 
 - Logo das bancas enviado em Admin → Bancas, convertido para WebP e padronizado no servidor, e exibido em provas, concursos e no catálogo; sem logo, permanece o ícone padrão.

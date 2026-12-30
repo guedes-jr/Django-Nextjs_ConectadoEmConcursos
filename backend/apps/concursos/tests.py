@@ -211,7 +211,6 @@ class PciParserTests(TestCase):
         parser = _PciParser()
         parser.feed(html)
         self.assertEqual(len(parser.concursos), 2)
-        self.assertEqual(len(parser.news), 2)
         first = parser.concursos[0]
         self.assertEqual(first.state, "")
         self.assertEqual(first.region, "Nacional")

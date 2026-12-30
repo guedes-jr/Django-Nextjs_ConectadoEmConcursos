@@ -5,20 +5,22 @@ Uso:
     python manage.py sync_sources --source pci --no-news
     python manage.py sync_sources --dry-run --no-concursos
 
-O comando é idempotente: itens duplicados são atualizados em vez de
-recriados (chave única source + external_id).
+O comando é idempotente: itens já gravados (chave única source + external_id) só
+são atualizados quando algo mudou, e o que foi despublicado no admin continua
+fora do ar. Uma fonte com falha não impede as demais, mas o comando termina em erro.
 """
 
 import hashlib
 
 from apps.backoffice.audit import audited_command, log as audit_log
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
 from django.utils.text import slugify
 
 from apps.concursos.models import Concurso, NewsArticle
 from apps.concursos.sources import build_adapters
+from apps.concursos.sources.base import SourceError
 
 TRUNC = {
     "title": 300,
@@ -43,6 +45,10 @@ def _free_slug(base_slug: str, exclude_pk: int | None = None) -> str:
     return f"{candidate[:230]}-{digest}"
 
 
+def _same(record, values: dict) -> bool:
+    return all(getattr(record, name) == value for name, value in values.items())
+
+
 class Command(BaseCommand):
     help = "Busca concursos e notícias nas fontes configuradas e atualiza o banco."
 
@@ -65,42 +71,46 @@ class Command(BaseCommand):
             self.stderr.write("Nenhuma fonte ativa para sincronizar.")
             return
 
-        summary = {"created": 0, "updated": 0, "failed": 0, "concursos": 0, "news": 0}
+        summary = {"created": 0, "updated": 0, "unchanged": 0, "failed": 0, "concursos": 0, "news": 0}
+        offline = []
         for adapter in adapters:
-            if not skip_concursos:
-                items = adapter.fetch_concursos()
-                created, updated, failed = self.sync_concursos(adapter, items, dry_run)
-                summary["created"] += created
-                summary["updated"] += updated
-                summary["failed"] += failed
-                summary["concursos"] += len(items)
-                self.stdout.write(
-                    f"{adapter.label}: {len(items)} concursos -> {created} novos, {updated} atualizados"
-                    + (", falhas: %d" % failed if failed else "")
-                )
+            steps = [] if skip_concursos else [("concursos", "concursos", adapter.fetch_concursos, self.sync_concursos)]
             if not skip_news:
-                items = adapter.fetch_news()
-                created, updated, failed = self.sync_news(adapter, items, dry_run)
-                summary["created"] += created
-                summary["updated"] += updated
-                summary["failed"] += failed
-                summary["news"] += len(items)
+                steps.append(("news", "notícias", adapter.fetch_news, self.sync_news))
+            for key, label, fetch, sync in steps:
+                try:
+                    items = fetch()
+                except SourceError as exc:
+                    offline.append(adapter.label)
+                    self.stderr.write(f"{adapter.label}: {exc}.")
+                    continue
+                if not items:
+                    continue
+                result = sync(adapter, items, dry_run)
+                summary[key] += len(items)
+                for name, value in result.items():
+                    summary[name] += value
                 self.stdout.write(
-                    f"{adapter.label}: {len(items)} notícias -> {created} novos, {updated} atualizados"
-                    + (", falhas: %d" % failed if failed else "")
+                    f"{adapter.label}: {len(items)} {label} -> {result['created']} novos, "
+                    f"{result['updated']} atualizados, {result['unchanged']} sem mudança"
+                    + (f", falhas: {result['failed']}" if result["failed"] else "")
                 )
 
-        audit_log(action="source_sync.partial" if summary["failed"] else "source_sync.completed", resource_type="source_sync", after=summary,
-                  context={"dry_run": dry_run, "entrypoint": "sync_sources"})
+        incomplete = bool(offline or summary["failed"])
+        audit_log(action="source_sync.partial" if incomplete else "source_sync.completed", resource_type="source_sync",
+                  after={**summary, "offline": offline}, context={"dry_run": dry_run, "entrypoint": "sync_sources"})
         verb = "Simularia" if dry_run else "Total"
         self.stdout.write(
             f"{verb}: {summary['concursos']} concursos, {summary['news']} notícias, "
             f"{summary['created']} novos, {summary['updated']} atualizados, "
-            f"{summary['failed']} falhas."
+            f"{summary['unchanged']} sem mudança, {summary['failed']} falhas."
         )
+        if incomplete:
+            raise CommandError("Busca incompleta. Fontes com falha: "
+                               f"{', '.join(offline) or 'nenhuma'}; itens com falha: {summary['failed']}.")
 
     def sync_concursos(self, adapter, items, dry_run: bool):
-        created = updated = failed = 0
+        result = {"created": 0, "updated": 0, "unchanged": 0, "failed": 0}
         for item in items:
             if not item.external_id or not item.title:
                 continue
@@ -121,11 +131,14 @@ class Command(BaseCommand):
                 "published_at": item.published_at,
             }
             if dry_run:
-                created += 1
+                result["created"] += 1
+                continue
+            existing = Concurso.objects.filter(source=item.source or adapter.name, external_id=item.external_id).first()
+            if existing and _same(existing, defaults):
+                result["unchanged"] += 1
                 continue
             try:
                 with transaction.atomic():
-                    existing = Concurso.objects.filter(source=item.source or adapter.name, external_id=item.external_id).first()
                     before = {"status": existing.status, "title": existing.title} if existing else {}
                     record, was_created = Concurso.objects.update_or_create(
                         source=item.source or adapter.name,
@@ -134,14 +147,15 @@ class Command(BaseCommand):
                     )
                     audit_log(action="concurso.import_created" if was_created else "concurso.import_updated", resource_type="concurso", resource_id=record.pk,
                               before=before, after={"status": record.status, "title": record.title}, context={"source": adapter.name})
-                created += 1 if was_created else 0
-                updated += 0 if was_created else 1
-            except Exception:
-                failed += 1
-        return created, updated, failed
+                result["created" if was_created else "updated"] += 1
+            except Exception as exc:
+                result["failed"] += 1
+                self.stderr.write(f"Item não gravado ({type(exc).__name__}): {item.title[:120]}")
+        return result
+
 
     def sync_news(self, adapter, items, dry_run: bool):
-        created = updated = failed = 0
+        result = {"created": 0, "updated": 0, "unchanged": 0, "failed": 0}
         for item in items:
             if not item.external_id or not item.title:
                 continue
@@ -162,10 +176,12 @@ class Command(BaseCommand):
                 "image_url": (item.image_url or "")[:500],
                 "source_url": (item.source_url or "")[:600],
                 "published_at": item.published_at,
-                "is_published": True,
             }
             if dry_run:
-                created += 1
+                result["created"] += 1
+                continue
+            if existing and _same(existing, defaults):
+                result["unchanged"] += 1
                 continue
             try:
                 with transaction.atomic():
@@ -177,8 +193,8 @@ class Command(BaseCommand):
                     )
                     audit_log(action="article.import_created" if was_created else "article.import_updated", resource_type="article", resource_id=record.pk,
                               before=before, after={"is_published": record.is_published, "title": record.title}, context={"source": adapter.name})
-                created += 1 if was_created else 0
-                updated += 0 if was_created else 1
-            except Exception:
-                failed += 1
-        return created, updated, failed
+                result["created" if was_created else "updated"] += 1
+            except Exception as exc:
+                result["failed"] += 1
+                self.stderr.write(f"Item não gravado ({type(exc).__name__}): {item.title[:120]}")
+        return result
