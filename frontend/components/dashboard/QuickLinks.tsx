@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, CalendarDays, MessageCircle, NotebookPen } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, MessageCircle, NotebookPen, RotateCcw } from "lucide-react";
 
 const links = [
   { href: "/exams", label: "Explorar provas", description: "Encontre uma prova para praticar", icon: BookOpen },
+  { href: "/erros", label: "Caderno de erros", description: "Refaça as questões que você errou", icon: RotateCcw },
   { href: "/study", label: "Meu plano de estudos", description: "Veja o que estudar hoje", icon: CalendarDays },
-  { href: "/lousa", label: "Lousa de estudos", description: "Registre ideias e revisões", icon: NotebookPen },
+  { href: "/lousa", label: "Lousa de estudos", description: "Registre ideias e revisões", icon: NotebookPen, RotateCcw },
   { href: "/chatIA", label: "Assistente de estudos", description: "Tire dúvidas durante a jornada", icon: MessageCircle },
 ];
 

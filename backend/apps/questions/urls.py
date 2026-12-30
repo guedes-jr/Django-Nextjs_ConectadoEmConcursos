@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from apps.questions import public
+from apps.questions.mistakes import mistakes_view
 from apps.questions.views import ExamViewSet, QuestionViewSet, SimulationTemplateViewSet, comment_detail, statistics
 
 
@@ -13,6 +14,7 @@ router.register("simulation-templates", SimulationTemplateViewSet, basename="sim
 urlpatterns = router.urls + [
     path("comments/<int:comment_id>/", comment_detail, name="comment-detail"),
     path("statistics/", statistics, name="statistics"),
+    path("mistakes/", mistakes_view, name="mistakes"),
     path("public/questions/", public.question_list, name="public-questions"),
     path("public/questions/<int:pk>/", public.question_detail, name="public-question"),
     path("public/concursos/<int:pk>/", public.concurso_detail, name="public-concurso"),

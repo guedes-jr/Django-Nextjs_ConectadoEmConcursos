@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, BookOpen, Brain, Calculator, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, HelpCircle, History, Landmark, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Newspaper, NotebookPen, Presentation, ReceiptText, Send, Shield, Star, Trophy, User, Users, X } from "lucide-react";
+import { Bell, BookOpen, Brain, Calculator, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, HelpCircle, History, Landmark, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Newspaper, NotebookPen, Presentation, ReceiptText, RotateCcw, Send, Shield, Star, Trophy, User, Users, X } from "lucide-react";
 import { useMe } from "@/lib/useMe";
 import { backendUrl } from "@/lib/admin";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -26,6 +26,7 @@ const groups = [
     { label: "Artigos", href: "/artigos", icon: BookOpen },
   ] },
   { title: "Estudos & planejamento", items: [
+    { label: "Caderno de Erros", href: "/erros", icon: RotateCcw },
     { label: "Cadernos de Questões", href: "/notebooks", icon: ClipboardList },
     { label: "Meus Flashcards", href: "/flashcards", icon: Brain },
     { label: "Minhas Anotações", href: "/notes", icon: NotebookPen },

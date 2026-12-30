@@ -6,6 +6,7 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Caderno de erros automático em `/erros`: reúne as questões erradas por disciplina e assunto. A questão sai depois de acertos em dois dias diferentes.
 - Páginas abertas de questões (`/questoes`) e concursos (`/concursos-abertos`), com `sitemap.xml` e `robots.txt`. Resposta, explicação e texto de apoio continuam só para quem tem conta.
 
 - Avisos no celular (Web Push), ativados pelo aluno em cada aparelho: revisões vencidas e prazo de inscrição dos concursos que ele acompanhar. Preferências e aviso de teste ficam no perfil.

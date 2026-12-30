@@ -33,12 +33,12 @@ import {
 
 
 const COMMENT_MAX_CHARS = 2000;
-const PROGRESS_LABELS = { unanswered: "Não respondidas", incorrect: "Errei", correct: "Acertei", review: "Para revisão" };
+const PROGRESS_LABELS = { unanswered: "Não respondidas", incorrect: "Errei", correct: "Acertei", review: "Para revisão", mistakes: "Caderno de erros" };
 
 type OpenPanel = "note" | "comments" | "report" | null;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 type StudyMode = "practice" | "simulation";
-type ProgressFilter = "all" | "unanswered" | "correct" | "incorrect" | "review";
+type ProgressFilter = "all" | "unanswered" | "correct" | "incorrect" | "review" | "mistakes";
 type ReadingSize = "normal" | "large";
 
 type SavedSession = {
@@ -89,12 +89,12 @@ function QuestionsRoute() {
   const examId = idParam("exam");
   if (meLoading || !me) return <p>Carregando questões...</p>;
   const baseKey = `cq_question_session_v2_${me.id}`;
-  return <QuestionsSession key={`${baseKey}:${params.toString()}`} baseKey={baseKey} examId={examId} questionId={idParam("question")} />;
+  return <QuestionsSession key={`${baseKey}:${params.toString()}`} baseKey={baseKey} examId={examId} questionId={idParam("question")} mistakes={params.get("progress") === "mistakes"} />;
 }
 
-function QuestionsSession({ baseKey, examId, questionId }: { baseKey: string; examId?: number; questionId?: number }) {
+function QuestionsSession({ baseKey, examId, questionId, mistakes }: { baseKey: string; examId?: number; questionId?: number; mistakes: boolean }) {
   const router = useRouter();
-  const sessionKey = `${baseKey}:${questionId ? "question:" + questionId : examId ? "exam:" + examId : "general"}`;
+  const sessionKey = `${baseKey}:${mistakes ? "mistakes" : questionId ? "question:" + questionId : examId ? "exam:" + examId : "general"}`;
   const [questions, setQuestions] = useState<Question[]>([]);
   const [disciplines, setDisciplines] = useState<string[]>([]);
   const [bancas, setBancas] = useState<string[]>([]);
@@ -190,6 +190,19 @@ function QuestionsSession({ baseKey, examId, questionId }: { baseKey: string; ex
       if (urlDiscipline) setDiscipline(urlDiscipline);
       else if (urlProgress === "review") setDiscipline("");
       if (urlProgress === "review") setProgress("review");
+      if (urlProgress === "mistakes") {
+        // Redo from scratch: old filters and already corrected answers would get in the way.
+        setProgress("mistakes");
+        setPageSize(50); // Learned questions leave the list, so turning pages would skip some.
+        setDiscipline(urlDiscipline ?? "");
+        setSearch("");
+        setBanca("");
+        setYear("");
+        setFavoritesOnly(false);
+        setSelected({});
+        setResults({});
+        setRestoredSession(false);
+      }
     }
     setQueryReady(true);
     setHydrated(true);
@@ -512,6 +525,7 @@ function QuestionsSession({ baseKey, examId, questionId }: { baseKey: string; ex
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Pratique e evolua</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{questionId ? "Questão selecionada" : examId ? "Questões da prova" : "Questões de concursos"}</h1>
+            {progress === "mistakes" && <Link href="/erros" className="mt-2 inline-block text-sm font-semibold underline">Voltar ao caderno de erros</Link>}
             {questionId && <Link href="/questions" className="mt-2 inline-block text-sm font-semibold underline">Ver todas as questões</Link>}
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Escolha um tema, responda no seu ritmo e aprenda com o gabarito comentado.</p>
           </div>
@@ -544,7 +558,7 @@ function QuestionsSession({ baseKey, examId, questionId }: { baseKey: string; ex
               { label: "Ano", value: year, onChange: setYear, items: years.map((item) => ({ value: String(item), label: String(item) })), all: "Todos os anos" },
               { label: "Situação", value: progress, onChange: (value: string) => setProgress((value || "all") as ProgressFilter), items: [
                 { value: "unanswered", label: "Não respondidas" }, { value: "incorrect", label: "Errei" },
-                { value: "correct", label: "Acertei" }, { value: "review", label: "Para revisão" },
+                { value: "correct", label: "Acertei" }, { value: "review", label: "Para revisão" }, { value: "mistakes", label: "Caderno de erros" },
               ], all: "Todas as situações" },
             ].map((filter) => (
               <label key={filter.label} className="text-xs font-semibold text-slate-600 dark:text-slate-300">{filter.label}

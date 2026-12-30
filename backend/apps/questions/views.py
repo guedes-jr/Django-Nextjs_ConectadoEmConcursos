@@ -18,6 +18,7 @@ from apps.questions.visibility import visible
 from apps.questions.serializers import AnswerSerializer, CommentSerializer, ExamSerializer, NoteSerializer, QuestionSerializer, ReportSerializer, SimulationTemplateSerializer, SupportTextSerializer
 from apps.billing.services import capabilities_for
 from apps.questions import limits
+from apps.questions.mistakes import ids_to_redo
 from apps.workspace.models import SimulationRun
 
 
@@ -152,6 +153,8 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(latest_is_correct=False)
         elif progress == "review":
             queryset = queryset.filter(review_due=True)
+        elif progress == "mistakes":
+            queryset = queryset.filter(pk__in=ids_to_redo(self.request.user))
         return queryset.order_by("-year", "id")
 
     @action(detail=True, methods=["post"])

@@ -62,7 +62,7 @@ export type QuestionFilters = {
   favorites?: boolean;
   exam?: number;
   question?: number;
-  progress?: "all" | "unanswered" | "correct" | "incorrect" | "review";
+  progress?: "all" | "unanswered" | "correct" | "incorrect" | "review" | "mistakes";
   page?: number;
   page_size?: number;
 };
@@ -89,6 +89,15 @@ export async function listQuestionFacets() {
     "/api/questions/facets/"
   );
   return response.data;
+}
+
+export type Mistakes = {
+  redo: number; waiting: number; learned: number;
+  disciplines: { name: string; total: number; topics: { name: string; total: number }[] }[];
+};
+
+export async function getMistakes() {
+  return (await http.get<Mistakes>("/api/mistakes/")).data;
 }
 
 export async function answerQuestion(questionId: number, selectedAnswer: number) {
