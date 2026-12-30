@@ -16,9 +16,12 @@ from apps.backoffice.audit import log
 from . import efi_gateway as gateway
 from .checkout import lock_user, pending_checkout, managed
 from .models import BillingCheckout, PaymentEvent, Subscription
-from .stripe_gateway import BillingConflict, GatewayUnavailable
+from .stripe_gateway import BillingConflict, ChargeRefused, GatewayUnavailable
 from .trials import on_trial
 
+# Depois deste prazo, a criação sem resposta não está mais em andamento.
+CREATION_LIMIT = timedelta(minutes=5)
+RENEWAL_WINDOW = timedelta(days=5)
 TERMINAL = {"canceled", "expired", "refunded", "contested", "unpaid"}
 
 
@@ -65,7 +68,7 @@ def apply_prepaid(attempt, state, *, paid_at=None):
                 # A canceled boleto may still be paid later. Preserve newer access
                 # and record the payment for support rather than replace its plan.
                 overlap = bool(sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > start)
-                if (overlap and provider == "asaas" and sub.gateway == provider
+                if (overlap and attempt.renewal_for and sub.gateway == provider
                         and sub.current_period_end == attempt.renewal_for
                         and sub.plan_id == attempt.plan_id and sub.cycle == attempt.cycle):
                     start = sub.current_period_end
@@ -106,13 +109,40 @@ def apply_prepaid(attempt, state, *, paid_at=None):
         attempt.save(update_fields=["status", "checkout_url"])
 
 
+def release(attempt, *, reason=None):
+    """Encerra a tentativa que ficou sem cobrança conhecida.
+
+    O link só chega ao aluno depois de gravado aqui; sem ele, ninguém pode pagar.
+    Se um pagamento aparecer mesmo assim, a notificação o recupera pelo custom_id.
+    """
+    if not BillingCheckout.objects.filter(pk=attempt.pk, status="creating", session_id="").update(status="expired"):
+        return False
+    log(action="billing.efi_checkout_released", resource_type="billing_checkout", resource_id=attempt.pk,
+        after=reason or {"error": "criação sem resposta"})
+    attempt.refresh_from_db()
+    return True
+
+
+def abandoned(attempt):
+    return (attempt.gateway == "efi" and attempt.status == "creating" and not attempt.session_id
+            and attempt.created_at <= timezone.now() - CREATION_LIMIT)
+
+
 def refresh(attempt):
     if not attempt.session_id:
-        raise BillingConflict("Cobrança em criação ou com resposta incerta. Aguarde a notificação ou contate o suporte; não crie outra cobrança.")
+        if abandoned(attempt) and release(attempt):
+            return None
+        raise BillingConflict("Sua cobrança ainda está sendo criada. Aguarde cinco minutos e tente de novo.")
     charge = gateway.request("GET", "charge/" + gateway.charge_id(attempt.session_id), attempt=attempt)
     apply_charge(attempt, charge)
     attempt.refresh_from_db()
     return charge
+
+
+def renewable(sub):
+    now = timezone.now()
+    return bool(sub and sub.gateway == "efi" and sub.status == "active" and sub.current_period_end
+                and now < sub.current_period_end <= now + RENEWAL_WINDOW)
 
 
 def select_plan(user, plan, cycle, minor):
@@ -128,32 +158,45 @@ def select_plan(user, plan, cycle, minor):
         lock_user(user.pk)
         sub = Subscription.objects.filter(user=user).first()
         attempt = pending_checkout(user.pk)
-        if managed(sub) or (sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > timezone.now()):
-            raise BillingConflict("Seu período pago ainda está vigente. Faça uma nova compra quando ele terminar.")
+        active = bool(sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > timezone.now())
+        if managed(sub) or (active and not (renewable(sub) and sub.plan_id == plan.pk and sub.cycle == cycle)):
+            raise BillingConflict("Seu período pago ainda está vigente. Nos últimos cinco dias, você pode renovar o mesmo plano e ciclo; para trocar, aguarde o término.")
+        if attempt and abandoned(attempt) and release(attempt):
+            attempt = None
         if attempt:
             if attempt.gateway != "efi" or attempt.plan_id != plan.pk or attempt.cycle != cycle:
                 raise BillingConflict("Encerre a cobrança pendente antes de escolher outro plano.")
             created = False
         else:
             attempt = BillingCheckout.objects.create(user=user, plan=plan, cycle=cycle, amount_minor=minor,
-                gateway="efi", sandbox=config["sandbox"], price_id=gateway.fingerprint(config))
+                gateway="efi", sandbox=config["sandbox"], price_id=gateway.fingerprint(config),
+                renewal_for=sub.current_period_end if active else None)
             created = True
     if not created:
         refresh(attempt)
         return Subscription.objects.filter(user=user).first(), attempt
     # Never retry a creation automatically: this API does not promise idempotency.
-    # On timeout the durable attempt stays creating; notification custom_id recovers it.
+    # A refusal frees the student at once; an uncertain answer, after CREATION_LIMIT.
     expiry = timezone.localdate() + timedelta(days=3)
-    result = gateway.request("POST", "charge/one-step/link", attempt=attempt, data={
-        "items": [{"name": f"{plan.name} - {cycle}"[:255], "value": minor, "amount": 1}],
-        "metadata": {"custom_id": str(attempt.pk), "notification_url": url},
-        "settings": {"payment_method": "all", "expire_at": expiry.isoformat(), "request_delivery_address": False},
-    })
+    try:
+        result = gateway.request("POST", "charge/one-step/link", attempt=attempt, data={
+            "items": [{"name": f"{plan.name} - {cycle}"[:255], "value": minor, "amount": 1}],
+            "metadata": {"custom_id": str(attempt.pk), "notification_url": url},
+            "settings": {"payment_method": "all", "expire_at": expiry.isoformat(), "request_delivery_address": False},
+        })
+    except ChargeRefused as exc:
+        release(attempt, reason=exc.reason)
+        raise
+    except GatewayUnavailable:
+        log(action="billing.efi_checkout_uncertain", resource_type="billing_checkout", resource_id=attempt.pk)
+        raise
     if not isinstance(result, dict):
         raise GatewayUnavailable()
     identifier = gateway.charge_id(result.get("charge_id"))
     payment_url = result.get("payment_url")
     if not gateway.valid_url(payment_url):
+        log(action="billing.efi_checkout_uncertain", resource_type="billing_checkout", resource_id=attempt.pk,
+            after={"error": "endereço de pagamento inesperado", "charge_id": identifier, "host": str(payment_url).split("/")[2:3]})
         raise GatewayUnavailable("A Efí retornou um endereço de pagamento inválido.")
     with transaction.atomic():
         lock_user(user.pk)
@@ -172,6 +215,8 @@ def select_plan(user, plan, cycle, minor):
 
 def expire(attempt):
     charge = refresh(attempt)
+    if charge is None:
+        return
     if attempt.status == "complete":
         raise BillingConflict("Pagamento já confirmado. Seu período pago permanece ativo.")
     if charge["status"] in {"new", "link", "waiting", "unpaid"}:

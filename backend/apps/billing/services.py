@@ -32,6 +32,20 @@ def paid_or_granted_plan(user):
     return subscription.plan
 
 
+def plan_ending(user):
+    """Fim do período comprado ou do teste: de 5 dias antes até 7 depois. Nada disso renova sozinho."""
+    from .trials import TRIALING
+    sub = Subscription.objects.filter(user=user, status=Subscription.Status.ACTIVE, current_period_end__isnull=False).select_related("plan").first()
+    if not sub or not (sub.gateway in ("efi", "asaas") or sub.provider_status == TRIALING):
+        return None
+    ended = sub.current_period_end <= timezone.now()
+    days = (timezone.localdate(sub.current_period_end) - timezone.localdate()).days
+    if not -7 <= days <= 5:
+        return None
+    return {"plan": sub.plan.name, "days": days, "ended": ended, "trial": sub.provider_status == TRIALING,
+            "ends_at": sub.current_period_end}
+
+
 def user_plan_slug(user):
     plan = paid_or_granted_plan(user)
     return plan.slug if plan else "gratis"

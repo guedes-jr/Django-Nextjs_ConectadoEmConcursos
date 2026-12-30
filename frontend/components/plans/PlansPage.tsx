@@ -139,6 +139,7 @@ export default function PlansPage() {
           {subscription?.gateway === "asaas" && <p className="mt-2">Renovação por Pix ou cartão de crédito, sem débito automático.</p>}
           {subscription?.asaas_pending && <button type="button" disabled={busy} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => void choose({key: subscription.plan.slug as Plan["key"]}, subscription.cycle)}>Pagar renovação pelo Asaas</button>}
           {subscription?.gateway === "efi" && <p className="mt-2">Pagamento por Pix, boleto ou cartão na Efí. Sem renovação automática: ao terminar o período, faça uma nova compra.</p>}
+          {subscription?.can_renew && <button type="button" disabled={busy} className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 font-semibold !text-white disabled:opacity-50" onClick={() => void choose({ key: subscription.plan.slug as Plan["key"] }, subscription.cycle)}>Renovar agora e somar ao período atual</button>}
           {subscription?.provider_status === "past_due" && <p className="mt-2">A renovação está com pagamento pendente.</p>}
           <div className="mt-4 flex flex-wrap gap-4">
             <button type="button" disabled={busy} className="underline disabled:opacity-50" onClick={() => void manage("refresh")}>Atualizar status</button>

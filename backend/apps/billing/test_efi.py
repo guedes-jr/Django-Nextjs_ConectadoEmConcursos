@@ -1,14 +1,15 @@
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch, Mock
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.backoffice.models import AuditEvent
 from apps.billing import efi_gateway as gateway
-from apps.billing.efi_checkout import period_end
+from apps.billing.efi_checkout import period_end, refresh
 from apps.billing.models import BillingCheckout, PaymentConfiguration, PaymentEvent, Plan, Subscription
 from apps.billing.services import user_plan_slug
 from apps.billing.stripe_gateway import GatewayUnavailable
@@ -95,6 +96,94 @@ class EfiBillingTests(TestCase):
         attempt.refresh_from_db()
         self.assertEqual(attempt.session_id, "1234")
         self.assertEqual(attempt.status, "complete")
+
+    def answer(self, status_code, body):
+        """Resposta HTTP simulada: a autenticação funciona e a criação devolve `body`."""
+        def reply(method, url, **kwargs):
+            if url.endswith("/authorize"):
+                return Mock(status_code=200, json=Mock(return_value={"access_token": "t"}))
+            return Mock(status_code=status_code, json=Mock(return_value=body))
+        return patch("apps.billing.efi_gateway.requests.request", side_effect=reply)
+
+    def test_refusal_frees_the_student_and_records_the_reason_without_secrets(self):
+        body = {"code": 3500034, "error": "validation_error", "error_description": {"property": "/settings/expire_at", "message": "inválido para test-client test-secret"}}
+        with self.answer(400, body):
+            self.assertEqual(self.choose().status_code, 503)
+            self.assertEqual(self.choose().status_code, 503)  # Tentou de novo, sem ficar preso.
+        self.assertEqual(list(BillingCheckout.objects.values_list("status", flat=True)), ["expired", "expired"])
+        event = AuditEvent.objects.filter(action="billing.efi_checkout_released").first()
+        self.assertEqual((event.after["http_status"], event.after["code"], event.after["field"]), (400, "3500034", "/settings/expire_at"))
+        self.assertNotIn("test-client", str(event.after))
+        self.assertNotIn("test-secret", str(event.after))
+
+    def test_refused_credentials_free_the_student(self):
+        with patch("apps.billing.efi_gateway.requests.request", return_value=Mock(status_code=401, json=Mock(return_value={"error": "invalid_client"}))):
+            self.assertEqual(self.choose().status_code, 503)
+        self.assertEqual(BillingCheckout.objects.get().status, "expired")
+        self.assertEqual(AuditEvent.objects.get(action="billing.efi_checkout_released").after["error"], "invalid_client")
+
+    def test_uncertain_answer_blocks_only_for_a_few_minutes(self):
+        with self.answer(500, {}):
+            self.assertEqual(self.choose().status_code, 503)
+        first = BillingCheckout.objects.get()
+        self.assertEqual(first.status, "creating")
+        self.assertEqual(self.choose().status_code, 409)
+        self.assertEqual(self.client.post("/api/subscription/checkout/expire/").status_code, 409)
+        BillingCheckout.objects.update(created_at=timezone.now() - timedelta(minutes=6))
+        with patch.object(gateway, "request", side_effect=lambda *a, attempt, **k: self.charge(attempt, "link", payment_url="https://pagamento.efipay.com.br/x")):
+            self.assertEqual(self.choose().status_code, 202)
+        first.refresh_from_db()
+        self.assertEqual(first.status, "expired")
+        self.assertEqual(BillingCheckout.objects.filter(status="open").count(), 1)
+        # Um pagamento tardio da tentativa encerrada ainda é reconhecido.
+        self.assertEqual(self.notify(first).status_code, 200)
+        self.assertEqual(user_plan_slug(self.user), "padrao")
+
+    def test_stuck_checkout_can_be_closed_by_student_or_routine(self):
+        for close in (lambda: self.client.post("/api/subscription/checkout/expire/"), lambda: call_command("reconcile_payments")):
+            attempt = self.attempt()
+            BillingCheckout.objects.filter(pk=attempt.pk).update(created_at=timezone.now() - timedelta(days=60))
+            close()
+            attempt.refresh_from_db()
+            self.assertEqual(attempt.status, "expired")
+
+    def test_notification_address_always_ends_with_slash(self):
+        with override_settings(EFI_NOTIFICATION_URL="https://example.test/api/billing/efi/notifications"):
+            with patch.object(gateway, "request", side_effect=lambda *a, attempt, **k: self.charge(attempt, "link", payment_url="https://pagamento.efipay.com.br/x")) as request:
+                self.choose()
+        self.assertEqual(request.call_args.kwargs["data"]["metadata"]["notification_url"], CONFIG["EFI_NOTIFICATION_URL"])
+
+    def test_renewal_is_added_to_the_current_period(self):
+        self.notify(self.attempt(session_id="1234", status="open"))
+        self.assertFalse(self.client.get("/api/subscription/").data["can_renew"])
+        end = timezone.now() + timedelta(days=4)
+        Subscription.objects.filter(user=self.user).update(current_period_end=end)
+        self.assertTrue(self.client.get("/api/subscription/").data["can_renew"])
+        other = self.client.post("/api/subscription/", {"plan": "avancado", "cycle": "mensal"}, format="json")
+        self.assertEqual(other.status_code, 409)
+        with patch.object(gateway, "request", side_effect=lambda *a, attempt, **k: self.charge(attempt, "link", charge_id=99, payment_url="https://pagamento.efipay.com.br/x")):
+            self.assertEqual(self.choose().status_code, 202)
+        renewal = BillingCheckout.objects.get(session_id="99")
+        self.assertEqual(user_plan_slug(self.user), "padrao")
+        with patch.object(gateway, "request", return_value=self.charge(renewal, charge_id=99)):
+            self.client.get("/api/subscription/")
+        sub = Subscription.objects.get(user=self.user)
+        self.assertEqual(sub.current_period_end, period_end(timezone.localtime(end), "mensal"))
+        with patch.object(gateway, "request", return_value=self.charge(renewal, "refunded", charge_id=99)):
+            refresh(renewal)  # O estorno da renovação devolve o período anterior.
+        sub.refresh_from_db()
+        self.assertEqual((sub.status, sub.current_period_end), ("active", end))
+
+    def test_plan_ending_alert(self):
+        ending = lambda: self.client.get("/api/study-alerts/").data["plan_ending"]
+        self.assertIsNone(ending())
+        self.notify(self.attempt(session_id="1234", status="open"))
+        self.assertIsNone(ending())
+        for days, ended in ((3, False), (-2, True)):
+            Subscription.objects.filter(user=self.user).update(current_period_end=timezone.now() + timedelta(days=days))
+            self.assertEqual((ending()["plan"], ending()["days"], ending()["ended"]), ("Padrão", days, ended))
+        Subscription.objects.filter(user=self.user).update(current_period_end=timezone.now() - timedelta(days=30))
+        self.assertIsNone(ending())
 
     def test_refund_revokes_only_matching_access_and_cannot_be_replayed(self):
         attempt = self.attempt(session_id="1234", status="open")
@@ -259,3 +348,23 @@ class PaymentConfigurationTests(TestCase):
         response = self.client.put(self.endpoint, {**data, "sandbox": False}, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertFalse(PaymentConfiguration.objects.exists())
+
+    def test_stuck_checkout_does_not_lock_the_account_change(self):
+        self.client.put(self.endpoint, self.data, format="json")
+        stuck = BillingCheckout.objects.create(user=self.user, plan=Plan.objects.get(slug="padrao"), cycle="mensal", amount_minor=3990, price_id="x", gateway="efi")
+        new = {**self.data, "client_id": "new-client", "client_secret": "new-secret"}
+        self.assertEqual(self.client.put(self.endpoint, new, format="json").status_code, 400)
+        BillingCheckout.objects.filter(pk=stuck.pk).update(created_at=timezone.now() - timedelta(days=1))
+        self.assertEqual(self.client.put(self.endpoint, new, format="json").status_code, 200)
+
+    def test_panel_fixes_or_refuses_the_notification_address(self):
+        address = CONFIG["EFI_NOTIFICATION_URL"]
+        result = self.client.put(self.endpoint, {**self.data, "notification_url": address.rstrip("/")}, format="json")
+        self.assertEqual(result.data["notification_url"], address)
+        self.assertEqual(self.client.put(self.endpoint, {**self.data, "notification_url": "https://example.test/outro"}, format="json").status_code, 400)
+
+    def test_connection_test_shows_why_it_was_refused(self):
+        with patch("apps.billing.efi_gateway.requests.request", return_value=Mock(status_code=401, json=Mock(return_value={"error": "invalid_client", "error_description": "Credenciais inválidas"}))):
+            response = self.client.post(self.endpoint + "test/")
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("invalid_client", response.data["detail"])

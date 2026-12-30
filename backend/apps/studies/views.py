@@ -10,6 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.billing.services import plan_ending
 from apps.questions.models import QuestionReview, UserAnswer
 from .models import StudyBlock, StudyInterval, StudyPlan, StudySession
 
@@ -508,4 +509,5 @@ def alerts(request):
         "exam_in_days": exam_in_days,
         "reminder_time": reminder.reminder_time.strftime("%H:%M") if reminder else None,
         "plans": plans.count(),
+        "plan_ending": plan_ending(request.user),
     })

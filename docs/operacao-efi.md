@@ -4,7 +4,8 @@ A integração usa a **API Cobranças** e seu link de pagamento hospedado. O cli
 escolhe cartão de crédito ou boleto/Bolix com Pix na tela da Efí. O site não recebe
 número de cartão, CVV ou dados bancários. Cada compra paga o total do ciclo
 mensal, semestral ou anual cadastrado no plano. Não há renovação automática.
-Uma nova compra fica disponível depois do fim do período vigente.
+Nos últimos cinco dias do período, o aluno pode renovar o mesmo plano e ciclo; o
+novo período começa no fim do atual. Para trocar de plano, precisa aguardar o término.
 
 ## Configurar
 
@@ -17,7 +18,8 @@ Uma nova compra fica disponível depois do fim do período vigente.
    direta não substituem as da API Cobranças.
 4. Informar a URL pública HTTPS do backend terminando em
    `/api/billing/efi/notifications/`. Ela é enviada automaticamente em cada
-   cobrança; deve aceitar POST público, sem login nem redirecionamento.
+   cobrança; deve aceitar POST público, sem login nem redirecionamento. O sistema
+   acrescenta a barra final, porque sem ela o servidor redireciona e o aviso se perde.
 5. Salvar e usar **Testar conexão Efí salva**. O teste autentica, sem criar cobrança.
    Ele não comprova a liberação de cartões, Bolix ou a entrega das notificações.
 6. Habilitar Bolix/Pix na conta Efí e conferir a liberação de cartão/KYC no banco.
@@ -86,8 +88,14 @@ para evitar cobranças duplicadas. A notificação recupera o `charge_id` pelo
 
 Se a notificação não chegar, verifique a cobrança no painel Efí pelo `custom_id`
 (UUID da tentativa), a URL pública e o histórico de notificações. Reenvie a
-notificação depois de corrigir o problema. Uma tentativa sem `charge_id` bloqueia
-outra compra até a reconciliação; não apague a tentativa para contornar o bloqueio.
+notificação depois de corrigir o problema.
+
+Se a Efí recusa o pedido, a tentativa é encerrada na hora e o motivo fica em
+**Admin → Auditoria**, na ação `billing.efi_checkout_released`. Se a resposta for
+incerta (`billing.efi_checkout_uncertain`), a tentativa sem `charge_id` é encerrada
+depois de cinco minutos, quando o aluno tenta de novo ou a rotina **Conciliar
+pagamentos** roda. É seguro: o link de pagamento só chega ao aluno depois de gravado.
+Se um pagamento aparecer mesmo assim, a notificação ainda o recupera pelo `custom_id`.
 
 Um boleto pode ser pago mesmo depois do cancelamento. Esse pagamento continua
 sendo registrado. Se já existir outro período pago vigente, o sistema preserva

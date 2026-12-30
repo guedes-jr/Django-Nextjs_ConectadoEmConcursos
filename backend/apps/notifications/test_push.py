@@ -165,6 +165,20 @@ class ReminderTests(PushTestCase):
         self.assertEqual(Notification.objects.get().body, "Você tem 2 questões para revisar hoje.")
         self.assertEqual(self.run_command()[0], 0)
 
+    def test_plan_ending_is_announced_once_per_stage(self):
+        from apps.billing.models import Plan, Subscription
+        sub, _ = Subscription.objects.update_or_create(user=self.user, defaults={
+            "plan": Plan.objects.get(slug="padrao"), "status": "active", "gateway": "efi", "current_period_end": self.now + timedelta(days=10)})
+        self.assertEqual(self.run_command()[0], 0)
+        Subscription.objects.filter(pk=sub.pk).update(current_period_end=self.now + timedelta(days=3))
+        self.assertEqual(self.run_command()[0], 1)
+        self.assertEqual(Notification.objects.get().title, "Seu plano Padrão termina em 3 dias")
+        self.assertEqual(self.run_command()[0], 0)
+        Subscription.objects.filter(pk=sub.pk).update(current_period_end=self.now + timedelta(days=40))  # Renovou.
+        self.assertEqual(self.run_command()[0], 0)
+        Subscription.objects.filter(pk=sub.pk).update(gateway="local", current_period_end=self.now + timedelta(days=2))
+        self.assertEqual(self.run_command()[0], 0)  # Plano concedido pela equipe não pede renovação.
+
     def test_marked_or_future_reviews_alone_do_not_notify(self):
         self.review(due=False, marked=True)
         self.review(due=False)

@@ -8,6 +8,7 @@ import { disablePush, getPreferences, getPushState, sendTestPush, setPreference,
 const TOPICS = [
   { category: "studies", title: "Revisões vencidas", description: "Um lembrete por dia, só quando houver questões para revisar." },
   { category: "concursos", title: "Prazo de inscrição", description: "Nos três dias finais e no último dia dos concursos que você acompanha." },
+  { category: "billing", title: "Fim do plano", description: "Três dias antes e no último dia do período pago ou do teste." },
 ];
 
 export function PushSettings() {

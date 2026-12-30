@@ -91,6 +91,7 @@ export type StudyAlerts = {
   exam_in_days: number | null;
   reminder_time: string | null;
   plans: number;
+  plan_ending: { plan: string; days: number; ended: boolean; trial: boolean } | null;
 };
 
 const BLOCK_URL = (planId: number) => `/api/study-plans/${planId}/blocks`;

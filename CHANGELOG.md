@@ -6,6 +6,7 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Pagamentos Efí: recusa registrada na auditoria, compra travada liberada sozinha, endereço de notificação corrigido, renovação nos últimos cinco dias e aviso de fim do plano.
 - Caderno de erros automático em `/erros`: reúne as questões erradas por disciplina e assunto. A questão sai depois de acertos em dois dias diferentes.
 - Páginas abertas de questões (`/questoes`) e concursos (`/concursos-abertos`), com `sitemap.xml` e `robots.txt`. Resposta, explicação e texto de apoio continuam só para quem tem conta.
 

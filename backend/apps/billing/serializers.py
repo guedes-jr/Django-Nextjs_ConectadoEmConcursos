@@ -25,6 +25,12 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     on_trial = serializers.SerializerMethodField()
     trial_available = serializers.SerializerMethodField()
 
+    can_renew = serializers.SerializerMethodField()
+
+    def get_can_renew(self, sub):
+        from .efi_checkout import renewable
+        return renewable(sub)
+
     def get_on_trial(self, sub):
         from .trials import on_trial
         return on_trial(sub)
@@ -51,7 +57,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Subscription
-        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "on_trial", "trial_available", "created_at", "updated_at", "activated_at"]
+        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "can_renew", "on_trial", "trial_available", "created_at", "updated_at", "activated_at"]
 
 
 class SubscribeSerializer(serializers.Serializer):

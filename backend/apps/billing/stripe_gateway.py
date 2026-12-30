@@ -18,6 +18,13 @@ class GatewayUnavailable(APIException):
     default_detail = "Pagamento indisponível no momento. Nenhuma confirmação de cobrança foi registrada; tente novamente."
 
 
+class ChargeRefused(GatewayUnavailable):
+    """O provedor recusou ou nem recebeu o pedido: com certeza nenhuma cobrança foi criada."""
+    def __init__(self, reason=None):
+        super().__init__()
+        self.reason = reason or {}
+
+
 class BillingConflict(APIException):
     status_code = 409
     default_detail = "Já existe uma assinatura ou checkout em andamento."

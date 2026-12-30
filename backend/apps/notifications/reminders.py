@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.billing.services import plan_ending
 from apps.concursos.models import Concurso, ConcursoFollow
 from apps.questions.models import QuestionReview, UserAnswer
 from apps.questions.visibility import VISIBLE_STATUS
@@ -67,12 +68,27 @@ def remind_deadlines(user, now):
     return results
 
 
+def remind_plan(user, now):
+    ending = plan_ending(user)
+    if not ending or ending["ended"] or ending["days"] > DEADLINE_DAYS:
+        return None
+    days = ending["days"]
+    metadata = {"kind": "plan", "end": ending["ends_at"].isoformat(), "stage": "last_day" if days == 0 else "soon"}
+    if Notification.objects.filter(user=user, **{f"metadata__{key}": value for key, value in metadata.items()}).exists():
+        return None
+    subject = "Seu teste grátis" if ending["trial"] else f"Seu plano {ending['plan']}"
+    when = "hoje" if days == 0 else f"em {days} {'dia' if days == 1 else 'dias'}"
+    return _deliver(user, NotificationCategory.BILLING, f"{subject} termina {when}",
+                    "Assine para manter o acesso." if ending["trial"] else "Renove para não perder o acesso. Nada é cobrado sozinho.",
+                    "/plans", "plan", metadata)
+
+
 def send_reminders():
     now = timezone.now()
     summary = {"users": 0, "sent": 0, "failed": 0}
     for user in get_user_model().objects.filter(is_active=True, push_subscriptions__isnull=False).distinct().order_by("pk"):
         summary["users"] += 1
-        for result in [*remind_deadlines(user, now), remind_reviews(user, now)]:
+        for result in [*remind_deadlines(user, now), remind_plan(user, now), remind_reviews(user, now)]:
             if result is not None:
                 summary["sent" if result else "failed"] += 1
     return summary
