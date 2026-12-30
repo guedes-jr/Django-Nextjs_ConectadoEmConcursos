@@ -85,7 +85,7 @@ export async function listQuestionDisciplines() {
 }
 
 export async function listQuestionFacets() {
-  const response = await http.get<{ disciplines: string[]; topics?: QuestionTopic[]; bancas: string[]; years: number[] }>(
+  const response = await http.get<{ disciplines: string[]; topics?: QuestionTopic[]; bancas: string[]; years: number[]; true_false?: number }>(
     "/api/questions/facets/"
   );
   return response.data;

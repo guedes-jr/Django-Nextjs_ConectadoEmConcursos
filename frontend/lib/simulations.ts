@@ -23,6 +23,7 @@ export type SimulationRun = {
   year: number | null;
   exams?: {id:number;title:string}[];
   exam_ids: number[];
+  penalty: boolean;
   time_limit_minutes: number | null;
   duration_seconds: number | null;
   started_at: string | null;
@@ -36,6 +37,8 @@ export type SimulationConfig = {
   year?: number | null;
   count?: number | null;
   full_exam?: boolean;
+  penalty?: boolean;
+  true_false?: boolean;
   time_limit_minutes?: number | null;
 };
 
@@ -58,6 +61,7 @@ export type SimulationSession = {
   started_at: string;
   time_limit_minutes: number | null;
   question_count: number;
+  penalty?: boolean;
   questions: SimulationQuestion[];
 };
 
@@ -70,10 +74,19 @@ export type SimulationTemplate = {
   year: number | null;
   count: number | null;
   full_exam: boolean;
+  penalty: boolean;
+  true_false: boolean;
   time_limit_minutes: number | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Each wrong answer cancels a right one; blanks count for nothing. It can be negative. */
+export function netScore(answers: Pick<SimulationAnswer, "selected_answer" | "is_correct">[]) {
+  const correct = answers.filter((item) => item.is_correct).length;
+  const wrong = answers.filter((item) => !item.is_correct && item.selected_answer !== null).length;
+  return { correct, wrong, net: correct - wrong };
+}
 
 export async function listSimulations() {
   const response = await http.get<SimulationRun[]>("/api/workspace/simulations/");
@@ -92,6 +105,8 @@ export async function startSimulation(config: SimulationConfig) {
     year: config.year ?? undefined,
     count: config.full_exam ? undefined : config.count,
     full_exam: Boolean(config.full_exam),
+    penalty: Boolean(config.penalty),
+    true_false: Boolean(config.true_false) && !config.full_exam,
     time_limit_minutes: config.time_limit_minutes ?? undefined,
   });
   return response.data;

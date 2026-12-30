@@ -8,11 +8,9 @@ import { ArrowLeft, CheckCircle2, CircleHelp, Clock, History, Loader2, XCircle }
 import type { Question } from "@/lib/questions";
 import { getQuestionDetails, listSimulations, SimulationRun } from "@/lib/simulations";
 import { QuestionContent } from "@/components/QuestionContent";
+import { NetScore } from "@/components/simulations/NetScore";
+import { optionLabel } from "@/lib/options";
 import { Explanation } from "@/components/Explanation";
-
-function letterFor(index: number) {
-  return `${String.fromCharCode(97 + index)})`;
-}
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("pt-BR", {
@@ -163,6 +161,8 @@ function ReviewContent() {
           </div>
         </header>
 
+        {run.penalty && <NetScore answers={run.answers} />}
+
         <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">Desempenho</h2>
@@ -281,7 +281,7 @@ function ReviewContent() {
                               : "text-slate-600 dark:text-slate-300"
                         }`}
                       >
-                        <span>{letterFor(optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
+                        <span>{optionLabel(question.options, optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
                         {isWrongPick && <span className="ml-2 text-xs text-red-600 dark:text-red-400">(sua resposta)</span>}
                       </div>
                     );
@@ -289,12 +289,12 @@ function ReviewContent() {
                 </div>
                 <div className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
                   <span className="font-semibold text-slate-800 dark:text-slate-100">Resposta correta: </span>
-                  {letterFor(answer.correct_answer)}
+                  {optionLabel(question.options, answer.correct_answer)}
                   <span className="ml-2 font-semibold text-slate-800 dark:text-slate-100">Sua resposta: </span>
                   {isBlank ? (
                     <span className="text-slate-500 dark:text-slate-400">Não respondida</span>
                   ) : (
-                    letterFor(answer.selected_answer as number)
+                    optionLabel(question.options, answer.selected_answer as number)
                   )}
                 </div>
                 <Explanation text={question.explanation} />

@@ -460,6 +460,8 @@ class SimulationTemplate(models.Model):
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     count = models.PositiveSmallIntegerField(null=True, blank=True)
     full_exam = models.BooleanField(default=False)
+    penalty = models.BooleanField(default=False)
+    true_false = models.BooleanField(default=False)
     time_limit_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -242,6 +242,7 @@ def simulations(request):
         "banca": item.banca,
         "year": item.year,
         "exam_ids": item.exam_ids,
+        "penalty": item.penalty,
         "exams": [exams[pk] for pk in item.exam_ids if pk in exams],
         "time_limit_minutes": item.time_limit_minutes,
         "duration_seconds": item.duration_seconds,

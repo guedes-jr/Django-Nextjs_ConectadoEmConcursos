@@ -6,6 +6,7 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Modo Cebraspe nos simulados: cada erro anula um acerto, resposta pode voltar a ficar em branco e há filtro para itens de certo ou errado.
 - Programa de indicação (`/indicar`), configurado em Admin → Configurações → Indicações e desligado por padrão: quem convida e quem chega ganham dias de um plano pago depois que o convidado estuda.
 - Pagamentos Efí: recusa registrada na auditoria, compra travada liberada sozinha, endereço de notificação corrigido, renovação nos últimos cinco dias e aviso de fim do plano.
 - Caderno de erros automático em `/erros`: reúne as questões erradas por disciplina e assunto. A questão sai depois de acertos em dois dias diferentes.

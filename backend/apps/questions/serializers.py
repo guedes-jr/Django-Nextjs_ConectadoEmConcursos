@@ -127,7 +127,7 @@ class SimulationTemplateSerializer(serializers.ModelSerializer):
         model = SimulationTemplate
         fields = [
             "id", "name", "discipline", "exam_ids", "banca", "year",
-            "count", "full_exam", "time_limit_minutes", "created_at", "updated_at",
+            "count", "full_exam", "penalty", "true_false", "time_limit_minutes", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 

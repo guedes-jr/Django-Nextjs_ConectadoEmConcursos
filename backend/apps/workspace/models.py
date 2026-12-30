@@ -100,6 +100,8 @@ class SimulationRun(models.Model):
     banca = models.CharField(max_length=100, blank=True, default="")
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     exam_ids = models.JSONField(default=list)
+    # Modo Cebraspe: cada erro anula um acerto. `score` continua sendo só os acertos.
+    penalty = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

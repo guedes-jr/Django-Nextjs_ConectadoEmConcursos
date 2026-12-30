@@ -531,6 +531,30 @@ class SimulationSessionTests(TestCase):
         self.assertTrue(all(item["is_correct"] is False for item in blanks))
         self.assertEqual(run.answers[1]["selected_answer"], None)
 
+    def test_cebraspe_mode_is_kept_in_the_run_and_history(self):
+        start = self.start(penalty=True)
+        self.assertTrue(start.data["penalty"])
+        run = SimulationRun.objects.get(pk=start.data["simulation_id"])
+        question = Question.objects.get(pk=run.question_ids[0])
+        wrong = 1 if question.correct_answer == 0 else 0
+        self.client.post("/api/questions/submit-simulation/", {"simulation_id": run.id, "answers": [
+            {"question_id": question.id, "selected_answer": wrong}]}, format="json")
+        item = self.client.get("/api/workspace/simulations/").data[0]
+        self.assertEqual((item["penalty"], item["score"], len(item["answers"])), (True, 0, 3))
+        self.assertFalse(self.start().data["penalty"])
+
+    def test_only_true_or_false_items(self):
+        Question.objects.update(options=["a", "b"])
+        Question.objects.filter(pk=self.questions[0].pk).update(options=["Certo", "Errado", "Nenhum"])
+        items = [Question.objects.create(
+            discipline="Direito", banca="CEBRASPE", year=2025, statement=f"Item {i}", options=["Certo", "Errado"],
+            correct_answer=i, status=Question.Status.APPROVED).id for i in range(2)]
+        self.assertEqual(self.client.get("/api/questions/facets/").data["true_false"], 2)
+        found = self.start(exam_ids=[], count=2, discipline="", banca="", year=None, true_false=True)
+        self.assertEqual(found.status_code, 201, found.data)
+        self.assertCountEqual([q["id"] for q in found.data["questions"]], items)
+        self.assertEqual(self.start(exam_ids=[], count=3, discipline="", banca="", year=None, true_false=True).status_code, 400)
+
     def test_submit_session_allows_empty_answers(self):
         start = self.start()
         run = SimulationRun.objects.get(pk=start.data["simulation_id"])

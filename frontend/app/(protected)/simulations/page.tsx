@@ -24,6 +24,8 @@ import { QuestionContent } from "@/components/QuestionContent";
 import { Explanation } from "@/components/Explanation";
 
 import { listQuestionFacets, submitSimulation, SimulationResult } from "@/lib/questions";
+import { optionLabel } from "@/lib/options";
+import { NetScore, NetScoreBadge } from "@/components/simulations/NetScore";
 import { listExams, Exam } from "@/lib/exams";
 import {
   createSimulationTemplate,
@@ -42,8 +44,18 @@ import {
 const COUNT_OPTIONS = [10, 20, 30, 50];
 const TIME_OPTIONS = [15, 30, 45, 60, 90];
 
-function letterFor(index: number) {
-  return `${String.fromCharCode(97 + index)})`;
+function Switch({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+      <span className="flex flex-col">
+        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{label}</span>
+        <span className="text-xs text-slate-600 dark:text-slate-300">{hint}</span>
+      </span>
+      <button type="button" role="switch" aria-label={label} aria-checked={checked} onClick={() => onChange(!checked)} className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${checked ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700"}`}>
+        <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+      </button>
+    </div>
+  );
 }
 
 function formatDate(value: string) {
@@ -75,6 +87,9 @@ export default function SimulacoesPage() {
   const [count, setCount] = useState(20);
   const [fullExam, setFullExam] = useState(false);
   const [timeLimit, setTimeLimit] = useState(0);
+  const [penalty, setPenalty] = useState(false);
+  const [trueFalse, setTrueFalse] = useState(false);
+  const [trueFalseCount, setTrueFalseCount] = useState(0);
 
   const [templates, setTemplates] = useState<SimulationTemplate[]>([]);
   const [templateId, setTemplateId] = useState<number | null>(null);
@@ -120,6 +135,7 @@ export default function SimulacoesPage() {
         setDisciplines(facets.disciplines);
         setBancas(facets.bancas);
         setYears(facets.years);
+        setTrueFalseCount(facets.true_false ?? 0);
         setExams(examList);
         const requestedExam = Number(params.get("exam"));
         if (Number.isSafeInteger(requestedExam) && requestedExam > 0 && !conversation && !message) {
@@ -177,6 +193,8 @@ export default function SimulacoesPage() {
         year: year ? Number(year) : null,
         count: fullExam ? null : count,
         full_exam: fullExam,
+        penalty,
+        true_false: trueFalse,
         time_limit_minutes: timeLimit || null,
       });
       if (data.questions.length === 0) {
@@ -203,7 +221,7 @@ export default function SimulacoesPage() {
     } finally {
       setStarting(false);
     }
-  }, [relatedSource, discipline, selectedExams, banca, year, count, fullExam, timeLimit]);
+  }, [relatedSource, discipline, selectedExams, banca, year, count, fullExam, timeLimit, penalty, trueFalse]);
 
   const submit = useCallback(async () => {
     if (submittingRef.current) return;
@@ -255,7 +273,7 @@ export default function SimulacoesPage() {
 
   const question = questions[index];
 
-  const chooseOption = (optionIndex: number) => {
+  const chooseOption = (optionIndex: number | null) => {
     setAnswers((current) => {
       const next = [...current];
       next[index] = optionIndex;
@@ -293,6 +311,8 @@ export default function SimulacoesPage() {
     setCount(template.count ?? 20);
     setFullExam(Boolean(template.full_exam));
     setTimeLimit(template.time_limit_minutes ?? 0);
+    setPenalty(Boolean(template.penalty));
+    setTrueFalse(Boolean(template.true_false));
     setError(null);
     setTemplateError(null);
   };
@@ -314,6 +334,8 @@ export default function SimulacoesPage() {
         year: year ? Number(year) : null,
         count: fullExam ? null : count,
         full_exam: fullExam,
+        penalty,
+        true_false: trueFalse,
         time_limit_minutes: timeLimit || null,
       });
       const updated = [created, ...templates].filter(
@@ -453,7 +475,7 @@ export default function SimulacoesPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {answers[index] !== undefined && <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">Marcada</span>}
+                {answers[index] != null && <><span className="text-xs font-semibold text-blue-700 dark:text-blue-300">Marcada</span><button type="button" onClick={() => chooseOption(null)} className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">Deixar em branco</button></>}
               </div>
             </div>
             <div className="px-5 py-6 sm:px-7">
@@ -466,7 +488,7 @@ export default function SimulacoesPage() {
                   return (
                     <label key={`${question.id}-${optionIndex}`} className={`flex cursor-pointer items-baseline gap-2 rounded-2xl px-4 py-3.5 leading-6 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-500 text-sm ${isSelected ? "" : "hover:bg-slate-100/70 dark:hover:bg-slate-800/60"}`}>
                       <input type="radio" name={`question-${question.id}`} checked={isSelected} onChange={() => chooseOption(optionIndex)} className="sr-only" />
-                      <span className={`inline-flex h-5 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-extrabold leading-none ${isSelected ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200"}`}>{letterFor(optionIndex)}</span>
+                      <span className={`inline-flex h-5 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-extrabold leading-none ${isSelected ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200"}`}>{optionLabel(question.options, optionIndex)}</span>
                       <QuestionContent text={option} className="min-w-0 flex-1 text-slate-700 dark:text-slate-200" />
                     </label>
                   );
@@ -480,6 +502,8 @@ export default function SimulacoesPage() {
               {error}
             </p>
           )}
+
+          {session?.penalty && <p className="text-sm text-slate-600 dark:text-slate-300">Modo Cebraspe: cada erro anula um acerto. Na dúvida, você pode deixar em branco.</p>}
 
           <footer className="flex flex-wrap items-center justify-between gap-3">
             <button
@@ -580,9 +604,9 @@ export default function SimulacoesPage() {
                 {confirmBlank === 1
                   ? "Você deixou 1 questão em branco."
                   : `Você deixou ${confirmBlank} questões em branco.`}{" "}
-                <span className="font-semibold text-red-600 dark:text-red-400">
-                  Questões em branco serão contadas como erradas.
-                </span>
+                {session?.penalty
+                  ? <span className="font-semibold">No modo Cebraspe, elas não somam nem descontam pontos.</span>
+                  : <span className="font-semibold text-red-600 dark:text-red-400">Questões em branco serão contadas como erradas.</span>}
               </p>
               <div className="mt-6 flex flex-wrap justify-end gap-2">
                 <button
@@ -651,6 +675,8 @@ export default function SimulacoesPage() {
               </Link>
             </div>
           </section>
+
+          {session?.penalty && <NetScore answers={results} />}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">Desempenho</h2>
@@ -762,7 +788,7 @@ export default function SimulacoesPage() {
                                 : "text-slate-600 dark:text-slate-300"
                           }`}
                         >
-                          <span>{letterFor(optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
+                          <span>{optionLabel(item.options, optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
                         </div>
                       );
                     })}
@@ -977,6 +1003,10 @@ export default function SimulacoesPage() {
                 Selecione exatamente uma prova para usar todas as suas questões.
               </p>
             )}
+            <Switch label="Modo Cebraspe" hint="Cada erro anula um acerto. Deixar em branco não desconta." checked={penalty} onChange={setPenalty} />
+            {trueFalseCount > 0 && !fullExam && (
+              <Switch label="Só itens de certo ou errado" hint={`${trueFalseCount} ${trueFalseCount === 1 ? "disponível" : "disponíveis"} no acervo.`} checked={trueFalse} onChange={setTrueFalse} />
+            )}
           </div>
 
           <div className="mt-6 flex flex-col gap-4 sm:flex-row">
@@ -1102,6 +1132,7 @@ export default function SimulacoesPage() {
                         </p>
                         <p className="text-xs text-slate-500 dark:text-slate-400">{formatDate(run.created_at)}</p>
                         <p className="mt-1 flex flex-wrap gap-1 text-[11px]">
+                          {run.penalty && run.status === "finished" && <NetScoreBadge answers={run.answers} />}
                           {run.status === "expired" && (
                             <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-400">
                               Expirado

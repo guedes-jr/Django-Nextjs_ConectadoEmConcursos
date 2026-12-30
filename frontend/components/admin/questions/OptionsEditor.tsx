@@ -1,5 +1,6 @@
 "use client";
 
+import { TRUE_FALSE } from "@/lib/options";
 import { Plus, Trash2 } from "lucide-react";
 import { RichTextField } from "@/components/RichTextField";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function OptionsEditor({ name, options, answer, disabled, onChange }: Pro
           <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" disabled={disabled || options.length <= 2} title={`Remover alternativa ${letter(index)}`} aria-label={`Remover alternativa ${letter(index)}`} onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
         </div>
       ))}
+      {options.every(isBlank) && <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onChange([...TRUE_FALSE], 0)}>Usar Certo ou Errado</Button>}
       <Button type="button" size="sm" variant="outline" disabled={disabled || options.length >= MAX_OPTIONS} onClick={() => onChange([...options, ""], answer)}><Plus className="h-4 w-4" />Adicionar alternativa</Button>
     </fieldset>
   );

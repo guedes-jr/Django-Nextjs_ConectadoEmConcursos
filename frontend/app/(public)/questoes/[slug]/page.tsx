@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { optionLabel } from "@/lib/options";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { cardClass, PublicPage, SignupCard, type Crumb } from "@/components/public/PublicPage";
@@ -41,7 +42,7 @@ export default async function PublicQuestionPage(props: Props) {
         <ol className="space-y-3">
           {question.options.map((option, index) => (
             <li key={index} className="flex gap-3 rounded-xl border border-slate-200 p-3 leading-6 dark:!border-slate-600">
-              <span className="font-bold">{String.fromCharCode(65 + index)}</span>
+              <span className="font-bold">{optionLabel(question.options, index).toUpperCase()}</span>
               <div className="min-w-0 break-words" dangerouslySetInnerHTML={{ __html: option }} />
             </li>
           ))}

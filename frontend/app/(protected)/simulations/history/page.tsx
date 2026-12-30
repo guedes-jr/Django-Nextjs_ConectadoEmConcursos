@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Clock, History, Loader2, Play, SearchX, Trash2, Trophy } from "lucide-react";
 
+import { NetScoreBadge } from "@/components/simulations/NetScore";
 import { deleteSimulation, listSimulations, SimulationRun } from "@/lib/simulations";
 
 function formatDate(value: string) {
@@ -143,6 +144,7 @@ export default function SimulationsHistoryPage() {
                     </p>
                   )}
                   <p className="mt-1 flex flex-wrap gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {run.penalty && canReview && <NetScoreBadge answers={run.answers} />}
                     {run.discipline && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
                         {run.discipline}

@@ -22,6 +22,10 @@ from apps.questions.mistakes import ids_to_redo
 from apps.workspace.models import SimulationRun
 
 
+# Item de certo ou errado: exatamente duas opções, a segunda "Errado".
+TRUE_FALSE = Q(options__1__icontains="errado", options__2__isnull=True)
+
+
 def questions_for_user(user):
     latest_answers = UserAnswer.objects.filter(
         user=user, question=OuterRef("pk")
@@ -115,6 +119,7 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             "topics": list(queryset.exclude(topic="").order_by("topic", "discipline").values("discipline", "topic").distinct()),
             "bancas": list(queryset.order_by("banca").values_list("banca", flat=True).distinct()),
             "years": list(queryset.order_by("-year").values_list("year", flat=True).distinct()),
+            "true_false": queryset.filter(TRUE_FALSE).count(),
         })
 
     def get_queryset(self):
@@ -189,6 +194,7 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
     def start_simulation(self, request):
         data = request.data
         full_exam = bool(data.get("full_exam"))
+        penalty = data.get("penalty") is True
         time_limit = data.get("time_limit_minutes")
         if time_limit is not None:
             if not isinstance(time_limit, int) or not 1 <= time_limit <= 180:
@@ -219,6 +225,8 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(banca_query(banca))
         if not full_exam and (isinstance(year, int) or (isinstance(year, str) and year.isdigit())):
             queryset = queryset.filter(year=int(year))
+        if data.get("true_false") is True and not full_exam:
+            queryset = queryset.filter(TRUE_FALSE)
 
         if full_exam:
             if len(exam_ids) != 1:
@@ -264,6 +272,7 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             banca=banca,
             year=int(year) if year else None,
             exam_ids=exam_ids,
+            penalty=penalty,
         )
         def build_payload(q):
             return {
@@ -284,6 +293,7 @@ class QuestionViewSet(viewsets.ReadOnlyModelViewSet):
             "started_at": now.isoformat(),
             "time_limit_minutes": time_limit,
             "question_count": run.question_count,
+            "penalty": run.penalty,
             "questions": [build_payload(question_map[qid]) for qid in ordered_ids],
         }, status=status.HTTP_201_CREATED)
 
