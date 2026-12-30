@@ -23,7 +23,7 @@ class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
         fields = ["id", "slug", "name", "description", "monthly_price", "semiannual_price", "annual_price", "features", "status", "is_highlighted", "trial_days", "is_active", "sort_order",
-                  "questions_daily", "chat_daily", "flashcards_max", "notebooks_max", "ai_provider", "advanced_tools", "full_exam"]
+                  "questions_daily", "chat_daily", "flashcards_max", "notebooks_max", "ai_provider", "advanced_tools", "full_exam", "syllabus_progress"]
 
 
 class SubscriptionAdminSerializer(serializers.ModelSerializer):

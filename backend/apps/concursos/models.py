@@ -149,3 +149,31 @@ class EditorialCategory(models.Model):
 
     class Meta:
         ordering = ["name"]
+
+
+class Syllabus(models.Model):
+    """Conteúdo programático de um cargo do concurso (edital verticalizado)."""
+    concurso = models.ForeignKey(Concurso, on_delete=models.CASCADE, related_name="syllabi")
+    role = models.CharField(max_length=160)
+    is_published = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["concurso_id", "role"]
+        verbose_name_plural = "syllabi"
+        constraints = [models.UniqueConstraint(fields=["concurso", "role"], name="unique_syllabus_role")]
+
+    def __str__(self):
+        return f"{self.concurso.title} — {self.role}"
+
+
+class SyllabusItem(models.Model):
+    syllabus = models.ForeignKey(Syllabus, on_delete=models.CASCADE, related_name="items")
+    discipline = models.CharField(max_length=100)
+    name = models.CharField(max_length=300)
+    position = models.PositiveIntegerField(default=0)
+    topics = models.ManyToManyField("questions.Topic", blank=True, related_name="syllabus_items")
+
+    class Meta:
+        ordering = ["position", "id"]

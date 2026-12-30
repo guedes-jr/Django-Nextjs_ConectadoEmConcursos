@@ -72,3 +72,21 @@ class StudyInterval(models.Model):
 
     class Meta:
         ordering = ["-started_at"]
+
+
+class StudyTarget(models.Model):
+    """O edital que o aluno está estudando agora."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="study_target")
+    syllabus = models.ForeignKey("concursos.Syllabus", on_delete=models.CASCADE, related_name="targets")
+    exam_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SyllabusTheory(models.Model):
+    """Teoria marcada como estudada; questões e acertos vêm das respostas."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="syllabus_theory")
+    item = models.ForeignKey("concursos.SyllabusItem", on_delete=models.CASCADE, related_name="theory_marks")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "item"], name="unique_syllabus_theory")]

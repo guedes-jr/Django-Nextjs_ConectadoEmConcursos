@@ -8,6 +8,7 @@ from apps.billing.models import Plan, Subscription
 CAPABILITY_FIELDS = (
     "questions_daily", "chat_daily", "ai_provider", "advanced_tools",
     "full_exam", "flashcards_max", "notebooks_max",
+    "syllabus_progress",
 )
 
 UPGRADE_HINT = "Assine um plano para continuar."

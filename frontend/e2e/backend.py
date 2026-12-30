@@ -34,11 +34,14 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     PaymentEvent.objects.create(event_id="evt_synthetic", invoice_id="in_synthetic", type="payment.succeeded",
                                 amount_minor=12345, currency="brl", paid_at=timezone.now(),
                                 plan_slug="padrao", plan_name="Padrão E2E", billing_cycle="mensal")
-    Question.objects.create(discipline="Português", banca="FGV", year=2026,
+    question = Question.objects.create(discipline="Português", banca="FGV", year=2026,
                             statement="Concordância verbal: qual alternativa está correta?",
                             options=["Os candidatos estudam.", "Os candidatos estuda."], correct_answer=0,
                             explanation="O verbo concorda com o sujeito no plural.", status="approved")
-    from apps.concursos.models import NewsArticle
+    from apps.questions.models import Topic, TopicSuggestion
+    TopicSuggestion.objects.create(question=question, topic=Topic.objects.create(discipline="Português", name="Concordância verbal"), model="synthetic")
+    from apps.concursos.models import Concurso, NewsArticle
+    Concurso.objects.create(source="manual", external_id="edital-e2e", title="Tribunal do Edital E2E", editorial_status="published")
     NewsArticle.objects.create(source="e2e", external_id="news", origin="imported", slug="noticia-automatica",
                                title="Notícia automática de concurso", category="Prazos", body="Atualização da fonte.",
                                source_url="https://example.test/noticia", editorial_status="published", is_published=True)

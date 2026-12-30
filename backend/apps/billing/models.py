@@ -29,6 +29,7 @@ class Plan(models.Model):
     ai_provider = models.BooleanField(default=False)
     advanced_tools = models.BooleanField(default=False)
     full_exam = models.BooleanField(default=False)
+    syllabus_progress = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 

@@ -3,7 +3,7 @@ from django.urls import path
 
 from apps.notifications import admin_api
 
-from . import concurso_resources_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, views
+from . import concurso_resources_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, syllabus_api, topics_api, views
 
 app_name = "backoffice"
 
@@ -18,6 +18,13 @@ urlpatterns = [
     path("settings/smtp/test/", smtp_api.smtp_test, name="smtp-test"),
     path("content/editorial/concursos/<int:pk>/resources/", concurso_resources_api.resources, name="concurso-resources"),
     path("content/editorial/concursos/<int:pk>/resources/<int:resource_id>/", concurso_resources_api.resource_detail, name="concurso-resource-detail"),
+    path("content/topics/", topics_api.topics, name="topics"),
+    path("content/topics/classification/", topics_api.classification, name="topics-classification"),
+    path("content/topics/suggestions/", topics_api.suggestions, name="topic-suggestions"),
+    path("content/topics/<int:pk>/", topics_api.topic_detail, name="topic-detail"),
+    path("content/syllabi/", syllabus_api.syllabi, name="syllabi"),
+    path("content/syllabi/parse/", syllabus_api.syllabus_parse, name="syllabus-parse"),
+    path("content/syllabi/<int:pk>/", syllabus_api.syllabus_detail, name="syllabus-detail"),
     path("content/support-texts/", support_text_api.support_texts, name="support-texts"),
     path("content/support-texts/<int:pk>/", support_text_api.support_text_detail, name="support-text-detail"),
     path("content/questions/<int:pk>/support-text/", support_text_api.question_support_text, name="question-support-text"),

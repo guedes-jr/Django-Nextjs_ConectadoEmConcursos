@@ -543,3 +543,35 @@ class OfficialExamDownload(models.Model):
     started_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+
+class Topic(models.Model):
+    """Lista fechada de assuntos por disciplina. A questão guarda o nome em `Question.topic`."""
+    discipline = models.CharField(max_length=100, db_index=True)
+    name = models.CharField(max_length=150)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["discipline", "name"]
+        constraints = [models.UniqueConstraint(fields=["discipline", "name"], name="unique_topic_per_discipline")]
+
+    def __str__(self):
+        return f"{self.discipline} › {self.name}"
+
+
+class TopicSuggestion(models.Model):
+    """Assunto proposto pela IA. Só chega à questão depois da aprovação da equipe."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Aguardando revisão"
+        APPROVED = "approved", "Aprovada"
+        REJECTED = "rejected", "Recusada"
+        NO_MATCH = "no_match", "Sem assunto compatível"
+
+    question = models.OneToOneField(Question, on_delete=models.CASCADE, related_name="topic_suggestion")
+    topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.CASCADE, related_name="suggestions")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    model = models.CharField(max_length=80, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

@@ -29,6 +29,8 @@ import {
   Activity,
   ChevronDown,
   Mail,
+  ListChecks,
+  Tags,
 } from "lucide-react";
 import { useMe } from "@/lib/useMe";
 import { adminUrl } from "@/lib/admin";
@@ -51,8 +53,10 @@ const navGroups = [
       { href: "/admin/conteudo", label: "Visão geral", icon: LayoutDashboard },
       { href: "/admin/bancas", label: "Bancas", icon: Building2 },
       { href: "/admin/concursos", label: "Concursos", icon: Trophy },
+      { href: "/admin/editais", label: "Editais", icon: ListChecks },
       { href: "/admin/provas", label: "Provas", icon: FilePlus2 },
       { href: "/admin/questoes", label: "Questões", icon: HelpCircle },
+      { href: "/admin/assuntos", label: "Assuntos", icon: Tags },
       { href: "/admin/textos-apoio", label: "Textos de apoio", icon: Search },
       { href: "/admin/artigos", label: "Artigos", icon: Newspaper },
     ],

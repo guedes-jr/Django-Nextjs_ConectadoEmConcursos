@@ -94,6 +94,7 @@ export type PlanLimits = {
   ai_provider: boolean;
   advanced_tools: boolean;
   full_exam: boolean;
+  syllabus_progress: boolean;
 };
 
 export type Plan = PlanLimits & {
@@ -581,3 +582,34 @@ export async function saveConcursoResourceFile(id:number,item:Partial<AdminConcu
  const response=await http.request<AdminConcursoResource>({url,method:item.id?"PATCH":"POST",data,onUploadProgress:event=>{if(event.total)onProgress(Math.round(event.loaded*100/event.total));}});
  return response.data;
 }
+
+export type AdminTopic = { id: number; discipline: string; name: string; is_active: boolean; questions: number; syllabus_items: number };
+export type TopicDiscipline = { discipline: string; questions: number; unclassified: number; topics: number };
+export type TopicsPage = { disciplines: TopicDiscipline[]; results: AdminTopic[]; outside_list: string[]; permissions: { can_edit: boolean; can_review: boolean; can_classify: boolean } };
+export type ClassificationEstimate = { questions: number; topics: number; requests: number; model: string; configured: boolean; input_tokens: number; output_tokens: number; cost_usd: number | null };
+export type TopicSuggestions = { count: number; no_match: number; remaining: number; results: { id: number; question: number; statement: string; topic: number }[] };
+const TOPICS = "/api/backoffice/content/topics/";
+export const topicsAdmin = {
+  page: (discipline: string) => http.get<TopicsPage>(TOPICS, { params: { discipline } }).then((r) => r.data),
+  options: () => http.get<{ results: { id: number; discipline: string; name: string }[] }>(TOPICS, { params: { options: 1 } }).then((r) => r.data.results),
+  create: (discipline: string, names: string[]) => http.post<{ created: number }>(TOPICS, { discipline, names }).then((r) => r.data),
+  fromQuestions: (discipline: string) => http.post<{ created: number }>(TOPICS, { discipline, from_questions: true }).then((r) => r.data),
+  update: (id: number, data: { name?: string; is_active?: boolean }) => http.patch(`${TOPICS}${id}/`, data),
+  remove: (id: number) => http.delete(`${TOPICS}${id}/`),
+  estimate: (discipline: string) => http.get<ClassificationEstimate>(`${TOPICS}classification/`, { params: { discipline } }).then((r) => r.data),
+  classify: (discipline: string) => http.post<{ processed: number; suggested: number; remaining: number }>(`${TOPICS}classification/`, { discipline }).then((r) => r.data),
+  suggestions: (discipline: string) => http.get<TopicSuggestions>(`${TOPICS}suggestions/`, { params: { discipline } }).then((r) => r.data),
+  review: (approve: { id: number; topic: number }[], reject: number[]) => http.post<{ approved: number; rejected: number; skipped: number }>(`${TOPICS}suggestions/`, { approve, reject }).then((r) => r.data),
+};
+
+export type SyllabusRow = { id: number | null; discipline: string; name: string; topics: number[] };
+export type AdminSyllabus = { id: number; concurso: number; concurso_title: string; role: string; is_published: boolean; updated_at: string; students: number; items_count: number; linked_count: number; items?: SyllabusRow[] };
+const SYLLABI = "/api/backoffice/content/syllabi/";
+export const syllabiAdmin = {
+  list: (search: string) => http.get<{ results: AdminSyllabus[]; can_manage: boolean }>(SYLLABI, { params: { search } }).then((r) => r.data),
+  create: (concurso: number, role: string) => http.post<AdminSyllabus>(SYLLABI, { concurso, role }).then((r) => r.data),
+  get: (id: number) => http.get<AdminSyllabus>(`${SYLLABI}${id}/`).then((r) => r.data),
+  update: (id: number, data: { updated_at: string; items?: SyllabusRow[]; is_published?: boolean }) => http.patch<AdminSyllabus>(`${SYLLABI}${id}/`, data).then((r) => r.data),
+  remove: (id: number) => http.delete(`${SYLLABI}${id}/`),
+  parse: (text: string) => http.post<{ items: SyllabusRow[] }>(`${SYLLABI}parse/`, { text }).then((r) => r.data.items),
+};

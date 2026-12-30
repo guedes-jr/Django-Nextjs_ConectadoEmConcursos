@@ -138,6 +138,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
   useEffect(() => {
     if (hydrated) return;
     const urlDiscipline = new URLSearchParams(window.location.search).get("discipline");
+    const urlTopic = new URLSearchParams(window.location.search).get("topic");
     const urlProgress = new URLSearchParams(window.location.search).get("progress");
     let saved: SavedSession | null = null;
     try {
@@ -174,6 +175,15 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
       setFocusIndex(0);
       setMode("practice");
       setTopic("");
+      if (urlTopic) {
+        // A topic link must open exactly that topic, whatever was saved here before.
+        setTopic(urlTopic);
+        setSearch("");
+        setBanca("");
+        setYear("");
+        setFavoritesOnly(false);
+        setProgress("all");
+      }
       if (urlDiscipline) setDiscipline(urlDiscipline);
       else if (urlProgress === "review") setDiscipline("");
       if (urlProgress === "review") setProgress("review");

@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- "O que estudar hoje" no Painel: até quatro tarefas por dia (revisões, cronograma, ponto fraco e assunto novo do edital), por regras fixas e dentro do tempo do aluno. Edital verticalizado por concurso e cargo, com progresso por assunto nos planos pagos. No administrativo, lista de assuntos por disciplina, separação do conteúdo programático colado e classificação de questões por IA, com estimativa prévia e aprovação obrigatória. Veja [docs/edital-e-assuntos.md](docs/edital-e-assuntos.md).
+
 - Limites de cada plano editáveis no painel (questões, mensagens, flashcards, cadernos e recursos), inclusive para planos novos; o plano grátis volta a liberar as 20 questões e 5 mensagens anunciadas. Teste grátis pelos dias configurados no plano, sem cobrança e uma vez por aluno. Ciclos sem preço deixam de ativar planos pagos gratuitamente.
 
 - Gestão de rotinas operacionais com horários e fusos editáveis, pausa, histórico de execuções, logs de erro redigidos e detecção de execuções interrompidas.

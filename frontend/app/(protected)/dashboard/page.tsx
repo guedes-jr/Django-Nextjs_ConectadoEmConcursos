@@ -7,6 +7,7 @@ import { StatsCard } from "@/components/dashboard/StatsCard";
 import { HeroActions } from "@/components/dashboard/HeroActions";
 import { Performance7Days } from "@/components/dashboard/Performance7Days";
 import { PerformanceByDiscipline } from "@/components/dashboard/PerformanceByDiscipline";
+import { TodayCard } from "@/components/dashboard/TodayCard";
 import { QuickLinks } from "@/components/dashboard/QuickLinks";
 import { useMe } from "@/lib/useMe";
 import { getStatistics, Statistics } from "@/lib/statistics";
@@ -34,6 +35,7 @@ export default function DashboardPage() {
     <main className="dashboard-page min-h-screen bg-slate-100 dark:bg-slate-950">
       <div className="mx-auto max-w-[1440px] space-y-7 px-4 py-6 sm:px-6 lg:px-8 lg:py-9">
         <HeroActions name={isLoading ? "estudante" : firstName} todayTotal={statistics?.today_total ?? 0} streak={statistics?.streak ?? 0} />
+        <TodayCard />
 
         <section aria-labelledby="overview-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
