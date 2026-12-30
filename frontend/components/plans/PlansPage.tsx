@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { Accent, BillingCycle, Plan } from "@/types/plans";
 import { FAQS } from "@/lib/mocks/faqs";
-import { cancelSubscription, expireCheckout, getSubscription, listPlans, selectPlan, Subscription } from "@/lib/plans";
+import { cancelSubscription, expireCheckout, getSubscription, listPlans, selectPlan, startTrial, Subscription } from "@/lib/plans";
 import BillingToggle from "@/components/plans/BillingToggle";
 import PlanCard from "@/components/plans/PlanCard";
 import FAQ from "@/components/plans/FAQ";
@@ -39,6 +39,7 @@ export default function PlansPage() {
           price: { mensal: Number(item.prices.mensal), semestral: Number(item.prices.semestral), anual: Number(item.prices.anual) },
           periodLabel: { mensal: "/ mês", semestral: "/ 6 meses", anual: "/ ano" },
           cta: { label: item.slug === "gratis" ? "Selecionar" : "Assinar" },
+          trialDays: item.trial_days,
           features: item.features.map((label) => ({ label, included: true })),
         })));
       })
@@ -66,6 +67,25 @@ export default function PlansPage() {
       setLoadingPlan(null);
     }
   }
+
+  async function tryPlan(plan: Plan) {
+    setLoadingPlan(plan.key);
+    setMessage(null);
+    try {
+      const current = await startTrial(plan.key);
+      setSubscription(current);
+      setMessage(`Teste do plano ${plan.title} ativado até ${new Date(current.current_period_end!).toLocaleDateString("pt-BR")}. Nada será cobrado: ao terminar, você volta ao plano grátis.`);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setLoadingPlan(null);
+    }
+  }
+
+  // A trial does not block a purchase, so its plan can still be subscribed to.
+  const isCurrent = (key: string) => Boolean(subscription?.access_active && !subscription.on_trial && subscription.plan.slug === key);
+  const canTry = (plan: Plan) => plan.trialDays > 0 && plan.price.mensal > 0 && (subscription?.trial_available ?? true);
+  const trialEnded = Boolean(subscription && subscription.provider_status === "trialing" && !subscription.on_trial);
 
   async function manage(action: "refresh" | "cancel" | "expire") {
     setRefreshing(true);
@@ -107,14 +127,14 @@ export default function PlansPage() {
 
         <div className="mt-10 flex flex-col items-center justify-center gap-6 lg:flex-row lg:items-stretch">
           {plans.map((p) => (
-            <PlanCard key={p.key} plan={p} cycle={cycle} onSelect={() => void choose(p)} selected={subscription?.plan?.slug === p.key && subscription?.access_active} loading={loadingPlan === p.key} disabled={busy} />
+            <PlanCard key={p.key} plan={p} cycle={cycle} onSelect={() => void choose(p)} onTrial={canTry(p) ? () => void tryPlan(p) : undefined} selected={isCurrent(p.key)} loading={loadingPlan === p.key} disabled={busy} />
           ))}
         </div>
 
         <section aria-label="Sua assinatura" className="mx-auto mt-8 max-w-2xl rounded-xl bg-white p-5 text-sm shadow-sm dark:bg-slate-900">
           <p className="font-semibold">Plano e assinatura</p>
-          {subscription ? <dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Plano ativo</dt><dd className="mt-1 font-semibold">{subscription.plan.name}</dd></div><div><dt className="text-xs text-slate-500">Ativado em</dt><dd className="mt-1 font-semibold">{subscription.activated_at ? new Date(subscription.activated_at).toLocaleDateString("pt-BR") : "Aguardando ativação"}</dd></div><div><dt className="text-xs text-slate-500">Status</dt><dd className="mt-1 font-semibold">{subscription.cancel_at_period_end ? "Encerramento agendado" : statusLabel[subscription.status]}</dd></div></dl> : <p className="mt-2 text-slate-600 dark:text-slate-300">Você ainda não possui uma assinatura contratada.</p>}
-          {subscription?.current_period_end && <p className="mt-3 text-slate-600 dark:text-slate-300">Período atual até {new Date(subscription.current_period_end).toLocaleDateString("pt-BR")}.</p>}
+          {subscription ? <dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Plano ativo</dt><dd className="mt-1 font-semibold">{trialEnded ? "Grátis" : subscription.plan.name}</dd></div><div><dt className="text-xs text-slate-500">Ativado em</dt><dd className="mt-1 font-semibold">{subscription.activated_at ? new Date(subscription.activated_at).toLocaleDateString("pt-BR") : "Aguardando ativação"}</dd></div><div><dt className="text-xs text-slate-500">Status</dt><dd className="mt-1 font-semibold">{subscription.on_trial ? "Em teste grátis" : trialEnded ? "Teste encerrado" : subscription.cancel_at_period_end ? "Encerramento agendado" : statusLabel[subscription.status]}</dd></div></dl> : <p className="mt-2 text-slate-600 dark:text-slate-300">Você ainda não possui uma assinatura contratada.</p>}
+          {subscription?.current_period_end && <p className="mt-3 text-slate-600 dark:text-slate-300">{subscription.provider_status === "trialing" ? "Teste grátis" : "Período atual"} até {new Date(subscription.current_period_end).toLocaleDateString("pt-BR")}.</p>}
           {subscription?.cancel_at_period_end && <p className="mt-2 text-slate-600 dark:text-slate-300">A renovação automática foi cancelada.</p>}
           {subscription?.gateway === "asaas" && <p className="mt-2">Renovação por Pix ou cartão de crédito, sem débito automático.</p>}
           {subscription?.asaas_pending && <button type="button" disabled={busy} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => void choose({key: subscription.plan.slug as Plan["key"]}, subscription.cycle)}>Pagar renovação pelo Asaas</button>}

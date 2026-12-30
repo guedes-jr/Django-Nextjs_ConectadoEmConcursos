@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Limites de cada plano editáveis no painel (questões, mensagens, flashcards, cadernos e recursos), inclusive para planos novos; o plano grátis volta a liberar as 20 questões e 5 mensagens anunciadas. Teste grátis pelos dias configurados no plano, sem cobrança e uma vez por aluno. Ciclos sem preço deixam de ativar planos pagos gratuitamente.
+
 - Gestão de rotinas operacionais com horários e fusos editáveis, pausa, histórico de execuções, logs de erro redigidos e detecção de execuções interrompidas.
 
 - Checkout Efí para Pix via Bolix, boleto e cartão, com compra por período, confirmação de pagamento, reconciliação idempotente e configuração protegida no painel administrativo.

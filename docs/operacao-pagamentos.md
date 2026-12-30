@@ -79,6 +79,13 @@ Referências oficiais: [Checkout recorrente](https://docs.stripe.com/api/checkou
   e-mail recebido no evento, segredos ou URL privada de checkout. Modelos financeiros
   são somente leitura no Admin Django; alterações usam serviços auditados.
 
+### Limites e teste grátis
+
+- Os limites ficam em cada plano (Admin → Planos → Limites aplicados). Campo vazio significa sem limite. "Benefícios" é apenas o texto exibido e deve acompanhar os limites.
+- "Teste grátis (dias)" maior que zero exibe o botão de teste em `/plans`. O teste não passa pelo provedor, não gera cobrança e termina sozinho, voltando ao plano grátis. Vale uma vez por aluno que nunca pagou.
+- Comprar durante o teste inicia o período pago na confirmação do pagamento; os dias restantes do teste não são somados.
+- Ciclo sem preço em um plano pago fica indisponível para compra.
+
 ## Falhas e operação
 
 Falha de rede retorna 503 e mantém a tentativa para repetir com a mesma chave.

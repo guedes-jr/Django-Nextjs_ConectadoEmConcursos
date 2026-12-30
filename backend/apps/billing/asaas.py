@@ -14,6 +14,7 @@ from .checkout import lock_user, managed, pending_checkout
 from .efi_checkout import apply_prepaid
 from .models import BillingCheckout, Subscription
 from .stripe_gateway import BillingConflict, GatewayUnavailable
+from .trials import on_trial
 
 
 def check_config():
@@ -54,7 +55,7 @@ def select_plan(user, plan, cycle, minor, *, renewal=None):
         lock_user(user.pk)
         sub = Subscription.objects.filter(user=user).first()
         attempt = pending_checkout(user.pk)
-        active = sub and sub.status == "active" and sub.current_period_end and sub.current_period_end > now
+        active = sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > now
         if managed(sub) or (active and not (sub.gateway == "asaas" and sub.plan_id == plan.pk
                 and sub.cycle == cycle and timezone.localdate(sub.current_period_end) <= timezone.localdate() + timedelta(days=3))):
             raise BillingConflict("Aguarde o período de renovação.")

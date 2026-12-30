@@ -65,6 +65,14 @@ def subscription(request):
 
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
+def trial(request):
+    from .trials import start_trial
+    plan = get_object_or_404(Plan, slug=str(request.data.get("plan", "")), is_active=True, status=Plan.Status.PUBLISHED)
+    return Response(SubscriptionSerializer(start_trial(request.user, plan, request=request)).data)
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
 def cancel(request):
     return Response(SubscriptionSerializer(cancel_subscription(request.user, request=request)).data)
 

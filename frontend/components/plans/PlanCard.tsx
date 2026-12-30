@@ -48,14 +48,18 @@ type Props = {
   plan: Plan;
   cycle: BillingCycle;
   onSelect: () => void;
+  /** Presente apenas quando o aluno pode testar este plano. */
+  onTrial?: () => void;
   selected?: boolean;
   loading?: boolean;
   disabled?: boolean;
 };
 
-export default function PlanCard({ plan, cycle, onSelect, selected, loading, disabled }: Props) {
+export default function PlanCard({ plan, cycle, onSelect, onTrial, selected, loading, disabled }: Props) {
   const price = plan.price[cycle];
   const accent: Accent = plan.accent;
+  // A blank price means the cycle is not sold, not that the plan is free.
+  const unavailable = !price && Object.values(plan.price).some((value) => value > 0);
 
   return (
     <div
@@ -78,7 +82,7 @@ export default function PlanCard({ plan, cycle, onSelect, selected, loading, dis
       <div className="mt-6 text-center">
         <div className="flex items-end justify-center gap-2">
           <span className="text-4xl font-extrabold">
-            {plan.key === "gratis" ? "R$0,00" : formatBRL(price)}
+            {plan.key === "gratis" ? "R$0,00" : unavailable ? "—" : formatBRL(price)}
           </span>
           <span className="pb-1 text-xs text-white/70">
             {plan.periodLabel[cycle]}
@@ -112,15 +116,25 @@ export default function PlanCard({ plan, cycle, onSelect, selected, loading, dis
       <div className="mt-8">
         <button
           type="button"
-          disabled={selected || loading || disabled}
+          disabled={selected || loading || disabled || unavailable}
           onClick={onSelect}
           className={[
             "w-full rounded-xl px-4 py-2.5 text-sm font-bold transition",
             ACCENT[accent].button,
           ].join(" ")}
         >
-          {loading ? "Processando…" : selected ? "Plano atual" : plan.cta.label}
+          {loading ? "Processando…" : selected ? "Plano atual" : unavailable ? "Indisponível neste ciclo" : plan.cta.label}
         </button>
+        {onTrial && (
+          <button
+            type="button"
+            disabled={loading || disabled}
+            onClick={onTrial}
+            className="mt-3 w-full rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Testar grátis por {plan.trialDays} {plan.trialDays === 1 ? "dia" : "dias"}
+          </button>
+        )}
       </div>
     </div>
   );

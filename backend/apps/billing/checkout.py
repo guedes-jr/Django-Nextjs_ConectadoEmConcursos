@@ -40,6 +40,9 @@ def select_plan(user, plan, cycle, *, request=None):
     if amount < 0:
         raise ValidationError("Preço de plano inválido.")
     minor = int(amount * Decimal(100))
+    # Preço em branco num ciclo significa "não vendido", nunca "gratuito".
+    if not minor and (plan.monthly_price or plan.semiannual_price or plan.annual_price):
+        raise ValidationError("Este plano não está disponível neste ciclo de cobrança.")
     if minor:
         from .configuration import current
         config = current()

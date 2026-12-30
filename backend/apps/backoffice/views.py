@@ -24,6 +24,7 @@ from rest_framework.response import Response
 
 from apps.notifications.models import AdminNotification, Notification, NotificationCategory, NotificationPreference, NotificationRecipient
 from apps.billing.models import BillingCheckout, PaymentEvent, Plan, Subscription
+from apps.billing.services import plan_capabilities
 from .financial_reports import financial_report
 from apps.chat.models import ChatUsage, Conversation, Message
 from apps.concursos.models import Concurso, EditorialCategory, NewsArticle
@@ -748,7 +749,7 @@ def assign_subscription(request, pk):
     period_end = parse_datetime(request.data.get("current_period_end", "")) if request.data.get("current_period_end") else None
     if Subscription.objects.filter(user=user, gateway__in=["stripe", "efi", "asaas"]).exists() or BillingCheckout.objects.filter(user=user, status__in=["creating", "open", "processing"]).exists():
         return Response({"detail": "Assinatura gerenciada pelo provedor; use o fluxo de cobrança."}, status=409)
-    sub, _ = Subscription.objects.update_or_create(user=user, defaults={"plan": plan, "cycle": cycle, "status": status_, "current_period_end": period_end})
+    sub, _ = Subscription.objects.update_or_create(user=user, defaults={"plan": plan, "cycle": cycle, "status": status_, "current_period_end": period_end, "provider_status": ""})
     payload = {"id": sub.id, "status": sub.status, "plan": plan.name, "current_period_end": sub.current_period_end}
     audit_log(request, action="subscription.assigned", resource_type="subscription", resource_id=sub.id, after=payload)
     return Response(payload)
@@ -911,7 +912,7 @@ def plan_duplicate(request, pk):
     while Plan.objects.filter(slug=slug).exists():
         slug = f"{base_slug[:40]}-{suffix}"
         suffix += 1
-    clone = Plan.objects.create(slug=slug, name=f"{plan.name} (cópia)", description=plan.description, monthly_price=plan.monthly_price, semiannual_price=plan.semiannual_price, annual_price=plan.annual_price, features=plan.features, status=Plan.Status.DRAFT, is_highlighted=False, trial_days=plan.trial_days, is_active=False, sort_order=plan.sort_order + 1)
+    clone = Plan.objects.create(slug=slug, name=f"{plan.name} (cópia)", description=plan.description, monthly_price=plan.monthly_price, semiannual_price=plan.semiannual_price, annual_price=plan.annual_price, features=plan.features, status=Plan.Status.DRAFT, is_highlighted=False, trial_days=plan.trial_days, is_active=False, sort_order=plan.sort_order + 1, **plan_capabilities(plan))
     payload = PlanSerializer(clone).data
     audit_log(request, action="plan.duplicated", resource_type="plan", resource_id=clone.id, after=payload, context={"source_plan_id": plan.id})
     return Response(payload, status=status.HTTP_201_CREATED)

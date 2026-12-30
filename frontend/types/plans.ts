@@ -28,6 +28,7 @@ export type Plan = {
   highlight?: PlanHighlight;
   cta: PlanCTA;
   features: PlanFeature[];
+  trialDays: number;
 };
 
 export type FAQ = {

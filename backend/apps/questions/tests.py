@@ -143,7 +143,7 @@ class QuestionAPITests(TestCase):
         ) for index in range(total)]
 
     def test_simulation_respects_daily_limit_without_partial_save(self):
-        answered = self._new_questions(4)
+        answered = self._new_questions(19)
         UserAnswer.objects.bulk_create([
             UserAnswer(user=self.user, question=question, selected_answer=0, is_correct=True)
             for question in answered
@@ -154,7 +154,7 @@ class QuestionAPITests(TestCase):
         ]}, format="json")
         self.assertEqual(response.status_code, 429)
         self.assertEqual(response.data["code"], "plan_limit")
-        self.assertEqual(UserAnswer.objects.filter(user=self.user).count(), 4)
+        self.assertEqual(UserAnswer.objects.filter(user=self.user).count(), 19)
         # Questões já respondidas não consomem o limite.
         response = self.client.post("/api/questions/submit-simulation/", {"answers": [
             {"question_id": answered[0].id, "selected_answer": 0}, {"question_id": others[0].id, "selected_answer": 0},
@@ -162,7 +162,7 @@ class QuestionAPITests(TestCase):
         self.assertEqual(response.status_code, 201)
 
     def test_free_plan_daily_question_limit_counts_distinct_new_questions(self):
-        answered = self._new_questions(5)
+        answered = self._new_questions(20)
         for question in answered:
             UserAnswer.objects.bulk_create([
                 UserAnswer(user=self.user, question=question, selected_answer=0, is_correct=True) for _ in range(3)
@@ -171,14 +171,14 @@ class QuestionAPITests(TestCase):
             f"/api/questions/{self.question.id}/answer/", {"selected_answer": 1}, format="json"
         )
         self.assertEqual(response.status_code, 429)
-        self.assertIn("5 questões novas", response.data["detail"])
+        self.assertIn("20 questões novas", response.data["detail"])
         response = self.client.post(
             f"/api/questions/{answered[0].id}/answer/", {"selected_answer": 0}, format="json"
         )
         self.assertEqual(response.status_code, 201)
 
     def test_questions_answered_on_previous_days_do_not_count_today(self):
-        old = self._new_questions(5)
+        old = self._new_questions(20)
         UserAnswer.objects.bulk_create([UserAnswer(user=self.user, question=q, selected_answer=0, is_correct=True) for q in old])
         UserAnswer.objects.filter(user=self.user).update(created_at=timezone.now() - timedelta(days=1))
         response = self.client.post(
@@ -443,6 +443,11 @@ class SimulationSessionTests(TestCase):
         self.client.post("/api/questions/submit-simulation/", {"answers": [
             {"question_id": q.id, "selected_answer": 0} for q in self.questions[:3]
         ]}, format="json")
+        answered = [Question.objects.create(
+            discipline="Matemática", banca="FGV", year=2024, statement=f"Já respondida {index}", options=["A", "B"],
+            correct_answer=0, status=Question.Status.APPROVED,
+        ) for index in range(15)]
+        UserAnswer.objects.bulk_create([UserAnswer(user=self.user, question=q, selected_answer=0, is_correct=True) for q in answered])
         resp = self.start(count=3)
         self.assertEqual(resp.status_code, 429)
         self.assertEqual(resp.data["remaining"], 2)

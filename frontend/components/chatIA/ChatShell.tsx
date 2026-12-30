@@ -31,7 +31,7 @@ export function ChatShell() {
     void Promise.all([listExams(), listQuestions({ page_size: 50 }), getSubscription()]).then(([examItems, questionItems, subscription]) => {
       setExams(examItems.slice(0, 30));
       setQuestions(questionItems.results);
-      setAdvancedTools(subscription?.status === "active" && subscription.plan.capabilities.advanced_tools);
+      setAdvancedTools(Boolean(subscription?.access_active && subscription.plan.capabilities.advanced_tools));
     }).catch(() => setError("Não foi possível carregar provas e questões para o contexto."));
   }, [load]);
   const active = conversations.find((item) => item.id === activeId);

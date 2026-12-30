@@ -1,19 +1,19 @@
 from rest_framework import serializers
 from apps.billing.models import Plan, Subscription
-from apps.billing.services import PLAN_CAPABILITIES
+from apps.billing.services import plan_capabilities
 
 
 class PlanSerializer(serializers.ModelSerializer):
     prices = serializers.SerializerMethodField()
     class Meta:
         model = Plan
-        fields = ["id", "slug", "name", "prices", "features", "capabilities"]
+        fields = ["id", "slug", "name", "prices", "features", "capabilities", "trial_days"]
     capabilities = serializers.SerializerMethodField()
     def get_prices(self, plan):
         return {"mensal": plan.monthly_price, "semestral": plan.semiannual_price, "anual": plan.annual_price}
 
     def get_capabilities(self, plan):
-        return PLAN_CAPABILITIES.get(plan.slug, PLAN_CAPABILITIES["gratis"])
+        return plan_capabilities(plan)
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -22,6 +22,16 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     activated_at = serializers.SerializerMethodField()
 
     asaas_pending = serializers.SerializerMethodField()
+    on_trial = serializers.SerializerMethodField()
+    trial_available = serializers.SerializerMethodField()
+
+    def get_on_trial(self, sub):
+        from .trials import on_trial
+        return on_trial(sub)
+
+    def get_trial_available(self, sub):
+        from .trials import trial_available
+        return trial_available(sub.user, sub)
 
     def get_asaas_pending(self, sub):
         from .models import BillingCheckout
@@ -35,13 +45,13 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     def get_activated_at(self, sub):
         if sub.gateway == sub.Gateway.LOCAL:
-            return sub.created_at
+            return sub.trial_used_at if sub.provider_status == "trialing" else sub.created_at
         paid_at = sub.events.filter(type="payment.succeeded").order_by("paid_at").values_list("paid_at", flat=True).first()
         return paid_at or (sub.created_at if sub.status == sub.Status.ACTIVE else None)
 
     class Meta:
         model = Subscription
-        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "created_at", "updated_at", "activated_at"]
+        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "on_trial", "trial_available", "created_at", "updated_at", "activated_at"]
 
 
 class SubscribeSerializer(serializers.Serializer):

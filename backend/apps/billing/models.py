@@ -20,6 +20,15 @@ class Plan(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PUBLISHED)
     is_highlighted = models.BooleanField(default=False)
     trial_days = models.PositiveSmallIntegerField(default=0)
+    # Limites aplicados pelo sistema. Vazio (null) significa sem limite; os
+    # padrões são os do plano gratuito. `features` é só o texto exibido.
+    questions_daily = models.PositiveIntegerField(null=True, blank=True, default=20)
+    chat_daily = models.PositiveIntegerField(default=5)
+    flashcards_max = models.PositiveIntegerField(null=True, blank=True, default=20)
+    notebooks_max = models.PositiveIntegerField(null=True, blank=True, default=2)
+    ai_provider = models.BooleanField(default=False)
+    advanced_tools = models.BooleanField(default=False)
+    full_exam = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
@@ -58,6 +67,8 @@ class Subscription(models.Model):
     price_amount_minor = models.PositiveBigIntegerField(null=True, blank=True)
     currency = models.CharField(max_length=3, default="brl")
     cancel_at_period_end = models.BooleanField(default=False)
+    # Permanece após o fim do teste e após uma compra: cada aluno testa uma vez.
+    trial_used_at = models.DateTimeField(null=True, blank=True)
 
 
 class PaymentEvent(models.Model):

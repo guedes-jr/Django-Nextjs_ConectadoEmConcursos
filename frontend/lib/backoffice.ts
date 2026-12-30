@@ -85,7 +85,18 @@ export type UserRow = {
   } | null;
 };
 
-export type Plan = {
+export type PlanLimits = {
+  /** null: sem limite. */
+  questions_daily: number | null;
+  chat_daily: number;
+  flashcards_max: number | null;
+  notebooks_max: number | null;
+  ai_provider: boolean;
+  advanced_tools: boolean;
+  full_exam: boolean;
+};
+
+export type Plan = PlanLimits & {
   id: number;
   slug: string;
   name: string;
@@ -229,7 +240,7 @@ export type StaffRow = {
   date_joined: string;
 };
 
-export type PlanPayload = {
+export type PlanPayload = Partial<PlanLimits> & {
   slug: string;
   name: string;
   monthly_price?: string | number;

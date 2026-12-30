@@ -1,40 +1,41 @@
 from django.utils import timezone
-from apps.billing.models import Subscription
+from apps.billing.models import Plan, Subscription
 
 
-# `None` significa sem limite. `questions_daily` conta questões novas distintas por dia:
-# refazer uma questão já respondida não consome o limite (apps.questions.limits).
-PLAN_CAPABILITIES = {
-    "gratis": {
-        "questions_daily": 5, "chat_daily": 3, "ai_provider": False, "advanced_tools": False,
-        "full_exam": False, "flashcards_max": 20, "notebooks_max": 2,
-    },
-    "padrao": {
-        "questions_daily": None, "chat_daily": 50, "ai_provider": True, "advanced_tools": False,
-        "full_exam": True, "flashcards_max": None, "notebooks_max": None,
-    },
-    "avancado": {
-        "questions_daily": None, "chat_daily": 200, "ai_provider": True, "advanced_tools": True,
-        "full_exam": True, "flashcards_max": None, "notebooks_max": None,
-    },
-}
+# Limites definidos em cada plano (`Plan`). `None` significa sem limite.
+# `questions_daily` conta questões novas distintas por dia: refazer uma questão
+# já respondida não consome o limite (apps.questions.limits).
+CAPABILITY_FIELDS = (
+    "questions_daily", "chat_daily", "ai_provider", "advanced_tools",
+    "full_exam", "flashcards_max", "notebooks_max",
+)
 
 UPGRADE_HINT = "Assine um plano para continuar."
 
 
-def user_plan_slug(user):
+def plan_capabilities(plan):
+    return {field: getattr(plan, field) for field in CAPABILITY_FIELDS}
+
+
+def paid_or_granted_plan(user):
+    """O plano com acesso vigente, ou `None` quando vale o gratuito."""
     subscription = Subscription.objects.filter(
         user=user, status=Subscription.Status.ACTIVE
     ).select_related("plan").first()
     if not subscription:
-        return "gratis"
+        return None
     if subscription.current_period_end and subscription.current_period_end <= timezone.now():
-        return "gratis"
+        return None
     if subscription.gateway != "local" and not subscription.current_period_end:
-        return "gratis"
-    return subscription.plan.slug
+        return None
+    return subscription.plan
+
+
+def user_plan_slug(user):
+    plan = paid_or_granted_plan(user)
+    return plan.slug if plan else "gratis"
 
 
 def capabilities_for(user):
-    slug = user_plan_slug(user)
-    return {"plan": slug, **PLAN_CAPABILITIES.get(slug, PLAN_CAPABILITIES["gratis"])}
+    plan = paid_or_granted_plan(user) or Plan.objects.filter(slug="gratis").first() or Plan(slug="gratis")
+    return {"plan": plan.slug, **plan_capabilities(plan)}

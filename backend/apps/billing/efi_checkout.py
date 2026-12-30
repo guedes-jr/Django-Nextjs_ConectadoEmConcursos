@@ -17,6 +17,7 @@ from . import efi_gateway as gateway
 from .checkout import lock_user, pending_checkout, managed
 from .models import BillingCheckout, PaymentEvent, Subscription
 from .stripe_gateway import BillingConflict, GatewayUnavailable
+from .trials import on_trial
 
 TERMINAL = {"canceled", "expired", "refunded", "contested", "unpaid"}
 
@@ -63,7 +64,7 @@ def apply_prepaid(attempt, state, *, paid_at=None):
                 end = period_end(timezone.localtime(start), attempt.cycle)
                 # A canceled boleto may still be paid later. Preserve newer access
                 # and record the payment for support rather than replace its plan.
-                overlap = bool(sub and sub.status == "active" and sub.current_period_end and sub.current_period_end > start)
+                overlap = bool(sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > start)
                 if (overlap and provider == "asaas" and sub.gateway == provider
                         and sub.current_period_end == attempt.renewal_for
                         and sub.plan_id == attempt.plan_id and sub.cycle == attempt.cycle):
@@ -127,7 +128,7 @@ def select_plan(user, plan, cycle, minor):
         lock_user(user.pk)
         sub = Subscription.objects.filter(user=user).first()
         attempt = pending_checkout(user.pk)
-        if managed(sub) or (sub and sub.status == "active" and sub.current_period_end and sub.current_period_end > timezone.now()):
+        if managed(sub) or (sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > timezone.now()):
             raise BillingConflict("Seu período pago ainda está vigente. Faça uma nova compra quando ele terminar.")
         if attempt:
             if attempt.gateway != "efi" or attempt.plan_id != plan.pk or attempt.cycle != cycle:
