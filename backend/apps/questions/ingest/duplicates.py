@@ -17,6 +17,7 @@ from collections import Counter
 from django.conf import settings
 
 from apps.questions.models import Question, QuestionStemToken
+from apps.questions.rich_text import plain_text
 
 IMAGE_MARKER_RE = re.compile(r"\[\[image:[^\]]*\]\]", re.IGNORECASE)
 QUESTION_NUMBER_RE = re.compile(r"^\s*quest\w{0,4}\s*\d+\s*[-–—:.]*\s*")
@@ -88,7 +89,7 @@ def content_hash(statement, options=None) -> str:
     preservada, então duas perguntas com as mesmas palavras trocadas não colidem.
     """
     parts = [_hashable(normalize_statement(statement))]
-    parts += [_hashable(normalize_statement(option)) for option in options or []]
+    parts += [_hashable(normalize_statement(plain_text(option))) for option in options or []]
     joined = "\n".join(part for part in parts if part)
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()
 

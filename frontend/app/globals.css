@@ -1191,3 +1191,15 @@ html.dark .admin-content textarea::placeholder { color: #94a3b8; }
 .question-rich-content blockquote { border-left: 3px solid #94a3b8; padding-left: 1em; margin-block: 0.5em; }
 .question-rich-content pre { white-space: pre-wrap; font-family: monospace; }
 .question-rich-content img { max-width: 100%; height: auto; }
+/* Text colors offered by the editor (lib/richText.ts), lighter on dark backgrounds. */
+.question-rich-content font[color="#000000"] { color: inherit; }
+.question-rich-content font[color="#dc2626"] { color: #dc2626; }
+.question-rich-content font[color="#c2410c"] { color: #c2410c; }
+.question-rich-content font[color="#15803d"] { color: #15803d; }
+.question-rich-content font[color="#2563eb"] { color: #2563eb; }
+.question-rich-content font[color="#7c3aed"] { color: #7c3aed; }
+.dark .question-rich-content font[color="#dc2626"] { color: #f87171; }
+.dark .question-rich-content font[color="#c2410c"] { color: #fb923c; }
+.dark .question-rich-content font[color="#15803d"] { color: #4ade80; }
+.dark .question-rich-content font[color="#2563eb"] { color: #60a5fa; }
+.dark .question-rich-content font[color="#7c3aed"] { color: #a78bfa; }

@@ -4,6 +4,9 @@ import { AlertTriangle, Copy } from "lucide-react";
 import { useState } from "react";
 import { SupportTextPanel } from "@/components/SupportTextPanel";
 import { QuestionContent } from "@/components/QuestionContent";
+import { RichTextField } from "@/components/RichTextField";
+import { OptionsEditor } from "@/components/admin/questions/OptionsEditor";
+import { isBlank, plainText } from "@/lib/richText";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +33,7 @@ type Props = {
   hasPrevious: boolean;
   hasNext: boolean;
   explanationInvalid?: boolean;
-  explanationRef?: React.RefObject<HTMLTextAreaElement | null>;
+  explanationRef?: React.RefObject<HTMLDivElement | null>;
   reasonsRef?: React.RefObject<HTMLDivElement | null>;
   reasonsInvalid?: boolean;
 };
@@ -68,7 +71,8 @@ export function ReviewPanel({
     setStatement(nextStatement); setOptions(nextOptions); setCorrectAnswer(nextAnswer);
     onRejectedDirtyChange(nextStatement !== question.statement || JSON.stringify(nextOptions) !== JSON.stringify(question.options) || nextAnswer !== question.correct_answer);
   };
-  const remaining = Math.max(0,minExplanationChars-explanation.trim().length);
+  const explanationLength = plainText(explanation).trim().length;
+  const remaining = Math.max(0,minExplanationChars-explanationLength);
   const conflicts = question.duplicates.filter((item) => item.answer_conflict);
   const isPending = question.status === "pending"&&!readOnly;
   const isRejected = question.status === "rejected";
@@ -77,8 +81,8 @@ export function ReviewPanel({
     <p className="text-sm text-slate-600 dark:text-slate-300">{isRejected ? "Corrija a questão e devolva-a à fila. Ela continuará indisponível aos alunos até ser aprovada." : "Corrija o conteúdo antes de aprovar. A questão continua pendente na fila."}</p>
     {hasImage && <p className="text-xs text-amber-700 dark:text-amber-300">O conteúdo veio da fonte como imagem (marcador <code>[[image:...]]</code>). Transcreva o texto no lugar do marcador ou mantenha-o se a figura for necessária.</p>}
     <div className="space-y-2"><label htmlFor="rejected-statement" className="text-sm font-medium">Enunciado</label><Textarea id="rejected-statement" rows={5} value={statement} onChange={(event) => updateRejected(event.target.value, options, correctAnswer)} /></div>
-    <fieldset className="space-y-2"><legend className="text-sm font-medium">Alternativas e gabarito</legend>{options.map((option, index) => <div key={index} className="flex items-start gap-2"><label className="flex items-center gap-1 pt-2 text-sm font-semibold"><input type="radio" name="rejected-answer" checked={correctAnswer === index} onChange={() => updateRejected(statement, options, index)} aria-label={`Alternativa ${answerLetter(index)} correta`} />{answerLetter(index)}</label><Textarea aria-label={`Alternativa ${answerLetter(index)}`} rows={2} value={option} onChange={(event) => updateRejected(statement, options.map((value, i) => i === index ? event.target.value : value), correctAnswer)} /><Button type="button" variant="outline" size="sm" disabled={busy || options.length <= 2} aria-label={`Remover alternativa ${answerLetter(index)}`} onClick={() => updateRejected(statement, options.filter((_, i) => i !== index), correctAnswer === index ? 0 : correctAnswer > index ? correctAnswer - 1 : correctAnswer)}>Remover</Button></div>)}<Button type="button" variant="outline" size="sm" disabled={busy || options.length >= 10} onClick={() => updateRejected(statement, [...options, ""], correctAnswer)}>Adicionar alternativa</Button></fieldset>
-    <div className="flex flex-wrap gap-2"><Button disabled={busy || !statement.trim() || options.length < 2 || options.some(option => !option.trim())} onClick={() => onReviseRejected({ statement, options, correct_answer: correctAnswer })}>{isRejected ? "Salvar correções e devolver à fila" : "Salvar correções"}</Button><Button variant="outline" disabled={busy} onClick={() => { updateRejected(question.statement, question.options, question.correct_answer); setEditingRejected(false); }}>Cancelar</Button></div>
+    <OptionsEditor name="rejected-answer" options={options} answer={correctAnswer} disabled={busy} onChange={(nextOptions, nextAnswer) => updateRejected(statement, nextOptions, nextAnswer)} />
+    <div className="flex flex-wrap gap-2"><Button disabled={busy || !statement.trim() || options.length < 2 || options.some(isBlank)} onClick={() => onReviseRejected({ statement, options, correct_answer: correctAnswer })}>{isRejected ? "Salvar correções e devolver à fila" : "Salvar correções"}</Button><Button variant="outline" disabled={busy} onClick={() => { updateRejected(question.statement, question.options, question.correct_answer); setEditingRejected(false); }}>Cancelar</Button></div>
   </div> : <Button type="button" variant={isRejected ? "default" : "outline"} disabled={busy} onClick={() => setEditingRejected(true)}>{isRejected ? "Revisar e corrigir questão" : hasImage ? "Editar enunciado (veio como imagem)" : "Editar enunciado e alternativas"}</Button>;
 
   return (
@@ -185,22 +189,19 @@ export function ReviewPanel({
         <div className="space-y-3">
           {contentEditor}
           <div className="space-y-1.5">
-            <label htmlFor="explanation" className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              Comentário da questão
-            </label>
-            <Textarea
-              id="explanation"
-              ref={explanationRef}
-              aria-invalid={explanationInvalid}
-              aria-describedby="explanation-requirements"
-              className={explanationInvalid ? "border-rose-500 focus-visible:ring-rose-500" : undefined}
+            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Comentário da questão</p>
+            <RichTextField
+              label="Comentário da questão"
+              editorRef={explanationRef}
+              invalid={explanationInvalid}
+              describedBy="explanation-requirements"
+              className="min-h-36"
               value={explanation}
-              rows={6}
               placeholder="Explique o raciocínio e por que o gabarito está correto."
-              onChange={(event) => onExplanationChange(event.target.value)}
+              onChange={onExplanationChange}
             />
             <p id="explanation-requirements" className={`text-xs ${explanationInvalid ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
-              {explanation.trim().length} caracteres · mínimo {minExplanationChars}{remaining>0?` · faltam ${remaining}`:""}
+              {explanationLength} caracteres · mínimo {minExplanationChars}{remaining>0?` · faltam ${remaining}`:""}
             </p>
             {remaining > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Para aprovar, escreva uma explicação do gabarito que será exibida ao aluno.</p>}
           </div>

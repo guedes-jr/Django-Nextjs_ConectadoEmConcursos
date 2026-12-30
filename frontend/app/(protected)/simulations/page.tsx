@@ -746,15 +746,15 @@ export default function SimulacoesPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100">{item.statement}</p>
+                  <QuestionContent text={item.statement} className="mt-2 text-sm text-slate-800 dark:text-slate-100" />
                   <div className="mt-4 space-y-2">
                     {item.options.map((option, optionIndex) => {
                       const isCorrectOption = feedback != null && feedback.correct_answer === optionIndex;
                       const isWrongPick = feedback != null && feedback.selected_answer === optionIndex && !feedback.is_correct;
                       return (
-                        <p
+                        <div
                           key={optionIndex}
-                          className={`rounded-lg px-3 py-2 text-sm ${
+                          className={`flex items-baseline gap-1 rounded-lg px-3 py-2 text-sm ${
                             isCorrectOption
                               ? "bg-emerald-100 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                               : isWrongPick
@@ -762,8 +762,8 @@ export default function SimulacoesPage() {
                                 : "text-slate-600 dark:text-slate-300"
                           }`}
                         >
-                          {letterFor(optionIndex)} {option}
-                        </p>
+                          <span>{letterFor(optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
+                        </div>
                       );
                     })}
                   </div>

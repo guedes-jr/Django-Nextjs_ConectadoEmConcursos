@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.questions.models import Comment, Exam, Question, SimulationTemplate, SupportText
+from apps.questions.rich_text import clean_inline, plain_text
 from apps.questions.visibility import visible
 
 
@@ -87,6 +88,9 @@ class NoteSerializer(serializers.Serializer):
     content = serializers.CharField(allow_blank=True, max_length=250)
 
 
+COMMENT_MAX_CHARS = 2000
+
+
 class CommentSerializer(serializers.ModelSerializer):
     author = serializers.CharField(source="user.get_username", read_only=True)
     is_owner = serializers.SerializerMethodField()
@@ -95,6 +99,15 @@ class CommentSerializer(serializers.ModelSerializer):
         model = Comment
         fields = ["id", "author", "content", "created_at", "updated_at", "is_owner"]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate_content(self, value):
+        value = clean_inline(value).strip()
+        visible = len(plain_text(value).strip())
+        if not visible:
+            raise serializers.ValidationError("Escreva um comentário.")
+        if visible > COMMENT_MAX_CHARS:
+            raise serializers.ValidationError(f"O comentário deve ter no máximo {COMMENT_MAX_CHARS} caracteres.")
+        return value
 
     def get_is_owner(self, comment):
         request = self.context.get("request")

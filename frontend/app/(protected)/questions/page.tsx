@@ -6,6 +6,8 @@ import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, BookOpen, Check, ChevronDown, CircleHelp, ClipboardCheck, Filter, List, MessageSquare, RotateCcw, Search, StickyNote, X } from "lucide-react";
 import { SupportTextPanel } from "@/components/SupportTextPanel";
 import { QuestionContent } from "@/components/QuestionContent";
+import { RichTextField } from "@/components/RichTextField";
+import { plainText } from "@/lib/richText";
 import { useMe } from "@/lib/useMe";
 
 import {
@@ -29,6 +31,8 @@ import {
   toggleReview,
 } from "@/lib/questions";
 
+
+const COMMENT_MAX_CHARS = 2000;
 
 type OpenPanel = "note" | "comments" | "report" | null;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
@@ -652,7 +656,7 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
                 {(mode === "practice" || simulationFinished) && <div className="px-5 pb-5 sm:px-7">
                 {panel === "note" && <div className="mt-4"><textarea value={notes[question.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [question.id]: event.target.value }))} placeholder="Sua anotação privada" maxLength={250} wrap="soft" className="min-h-24 w-full rounded-lg border border-slate-300 bg-transparent p-3 text-sm dark:border-slate-700" /><div className="mt-1 text-right text-xs text-slate-400"><span>{(notes[question.id] ?? "").length}/250</span></div><button onClick={async () => { await saveNote(question.id, notes[question.id] ?? ""); setMessages((current) => ({ ...current, [question.id]: "Anotação salva." })); }} className="mt-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white">Salvar anotação</button></div>}
 
-                {panel === "comments" && <div className="mt-4 space-y-3">{(comments[question.id] ?? []).map((comment) => <div key={comment.id} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><div className="flex justify-between"><strong>{comment.author}</strong>{comment.is_owner && <button onClick={() => void removeComment(question.id, comment.id)} className="text-xs text-red-600">Excluir</button>}</div><p className="mt-1 whitespace-pre-wrap">{comment.content}</p></div>)}<form onSubmit={(event) => void submitComment(event, question.id)} className="space-y-2"><textarea value={commentDrafts[question.id] ?? ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder="Adicionar comentário" wrap="soft" maxLength={250} className="min-h-20 w-full rounded-lg border border-slate-300 bg-transparent p-3 text-sm dark:border-slate-700" /><div className="text-right text-xs text-slate-400"><span>{(commentDrafts[question.id] ?? "").length}/250</span></div><button className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white">Enviar</button></form></div>}
+                {panel === "comments" && <div className="mt-4 space-y-3">{(comments[question.id] ?? []).map((comment) => <div key={comment.id} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><div className="flex justify-between"><strong>{comment.author}</strong>{comment.is_owner && <button onClick={() => void removeComment(question.id, comment.id)} className="text-xs text-red-600">Excluir</button>}</div><QuestionContent inline text={comment.content} className="mt-1 break-words" /></div>)}<form onSubmit={(event) => void submitComment(event, question.id)} className="space-y-2"><RichTextField label="Adicionar comentário" value={commentDrafts[question.id] ?? ""} onChange={(value) => setCommentDrafts((current) => ({ ...current, [question.id]: value }))} placeholder="Adicionar comentário" />{(() => { const length = plainText(commentDrafts[question.id] ?? "").trim().length; return <><div className={`text-right text-xs ${length > COMMENT_MAX_CHARS ? "font-semibold text-red-600 dark:text-red-400" : "text-slate-400"}`}><span>{length}/{COMMENT_MAX_CHARS}</span></div><button disabled={!length || length > COMMENT_MAX_CHARS} className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">Enviar</button></>; })()}</form></div>}
 
                 {panel === "report" && <form onSubmit={(event) => void submitReport(event, question.id)} className="mt-4"><textarea value={reportDrafts[question.id] ?? ""} onChange={(event) => setReportDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder="Descreva o problema encontrado (mínimo de 10 caracteres)" wrap="soft" maxLength={5000} className="min-h-24 w-full rounded-lg border border-slate-300 bg-transparent p-3 text-sm dark:border-slate-700" /><div className="mt-1 text-right text-xs text-slate-400"><span>{(reportDrafts[question.id] ?? "").length}/5000</span></div><button className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm text-white">Enviar relatório</button></form>}
                 {messages[question.id] && <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">{messages[question.id]}</p>}

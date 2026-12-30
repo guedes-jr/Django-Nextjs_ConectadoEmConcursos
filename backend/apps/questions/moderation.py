@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.questions.models import Question
+from apps.questions.rich_text import plain_text
 from apps.backoffice.audit import log as audit_log
 
 MIN_EXPLANATION_CHARS = 120
@@ -45,12 +46,13 @@ def approve(question, reviewer, explanation=None, *, request=None):
     """
     text = question.explanation if explanation is None else explanation
     text = (text or "").strip()
-    if len(text) < MIN_EXPLANATION_CHARS:
+    visible = len(plain_text(text).strip())
+    if visible < MIN_EXPLANATION_CHARS:
         raise ValidationError(
             {
                 "explanation": [
                     f"A explicação precisa ter pelo menos {MIN_EXPLANATION_CHARS} caracteres "
-                    f"(tem {len(text)})."
+                    f"(tem {visible})."
                 ]
             }
         )

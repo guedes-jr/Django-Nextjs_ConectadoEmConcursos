@@ -5,11 +5,11 @@ test("topic is registered with the question and filters the student list",async(
  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
  await login(page,"/admin/questoes");
  await page.getByRole("button",{name:"Nova questão",exact:true}).click();
- const dialog=page.getByRole("dialog");await dialog.locator('[contenteditable="true"]').fill("Questão de crase E2E");
+ const dialog=page.getByRole("dialog");await dialog.getByLabel("Conteúdo do editor",{exact:true}).fill("Questão de crase E2E");
  await dialog.getByPlaceholder("Pesquisar banca").fill("FGV");await dialog.getByRole("button",{name:"FGV",exact:true}).click();
  await dialog.getByPlaceholder("Pesquisar disciplina").fill("Português");await dialog.getByRole("button",{name:"Português",exact:true}).click();
  await dialog.getByPlaceholder("Pesquisar ou criar assunto").fill("Crase E2E");await dialog.getByRole("button",{name:"Usar “Crase E2E”"}).click();
- await dialog.getByLabel("Alternativas",{exact:true}).fill("Correta\nIncorreta");
+ await dialog.getByRole("textbox",{name:"Alternativa A",exact:true}).fill("Correta");await dialog.getByRole("textbox",{name:"Alternativa B",exact:true}).fill("Incorreta");
  await page.screenshot({path:testInfo.outputPath("cadastro.png")});
  await dialog.getByRole("button",{name:"Salvar e revisar publicação",exact:true}).click();
  await dialog.getByRole("button",{name:"Confirmar",exact:true}).click();await expect(dialog).toBeHidden();

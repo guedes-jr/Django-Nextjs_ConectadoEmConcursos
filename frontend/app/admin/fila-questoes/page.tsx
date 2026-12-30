@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { plainText } from "@/lib/richText";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { History, Inbox, Search, ClipboardCheck, Pencil, CheckCircle2, XCircle, Files } from "lucide-react";
@@ -58,7 +59,7 @@ function QuestoesReview() {
   const [history, setHistory] = useState<SearchRun[]>([]);
   const [explanationInvalid, setExplanationInvalid] = useState(false);
   const [reasonsInvalid, setReasonsInvalid] = useState(false);
-  const explanationRef = useRef<HTMLTextAreaElement | null>(null);
+  const explanationRef = useRef<HTMLDivElement | null>(null);
   const reasonsRef = useRef<HTMLDivElement | null>(null);
 
   const [minExplanation,setMinExplanation]=useState(EXPLANATION_MIN);
@@ -188,9 +189,10 @@ function QuestoesReview() {
   const decide = useCallback(
     async (action: "approve" | "reject" | "draft", payload: { reason?: string; reason_code?: string }, confirmed=false) => {
       if (!selected||mutation.current||!canReview||selected.status!=="pending") return;
-      if (action === "approve" && explanation.trim().length < minExplanation) {
+      const written = plainText(explanation).trim().length;
+      if (action === "approve" && written < minExplanation) {
         setExplanationInvalid(true);
-        setFeedback({ kind: "error", message: `Para aprovar, escreva uma explicação do gabarito com pelo menos ${minExplanation} caracteres. Faltam ${minExplanation - explanation.trim().length}.` });
+        setFeedback({ kind: "error", message: `Para aprovar, escreva uma explicação do gabarito com pelo menos ${minExplanation} caracteres. Faltam ${minExplanation - written}.` });
         explanationRef.current?.focus();
         return;
       }

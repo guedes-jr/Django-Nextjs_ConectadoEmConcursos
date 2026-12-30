@@ -426,7 +426,8 @@ class Comment(models.Model):
     question = models.ForeignKey(
         Question, on_delete=models.CASCADE, related_name="comments"
     )
-    content = models.TextField(max_length=250)
+    # Guarda a formatação; o serializer limita o texto visível a 2000 caracteres.
+    content = models.TextField(max_length=20000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

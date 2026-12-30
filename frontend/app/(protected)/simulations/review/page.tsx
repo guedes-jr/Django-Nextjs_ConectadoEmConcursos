@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, CircleHelp, Clock, History, Loader2, XCircle }
 
 import type { Question } from "@/lib/questions";
 import { getQuestionDetails, listSimulations, SimulationRun } from "@/lib/simulations";
+import { QuestionContent } from "@/components/QuestionContent";
 import { Explanation } from "@/components/Explanation";
 
 function letterFor(index: number) {
@@ -264,15 +265,15 @@ function ReviewContent() {
                     </span>
                   )}
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-slate-800 dark:text-slate-100">{question.statement}</p>
+                <QuestionContent text={question.statement} className="mt-2 text-slate-800 dark:text-slate-100" />
                 <div className="mt-4 space-y-2">
                   {question.options.map((option, optionIndex) => {
                     const isCorrectOption = answer.correct_answer === optionIndex;
                     const isWrongPick = answer.selected_answer === optionIndex && !answer.is_correct;
                     return (
-                      <p
+                      <div
                         key={optionIndex}
-                        className={`rounded-lg px-3 py-2 text-sm ${
+                        className={`flex items-baseline gap-1 rounded-lg px-3 py-2 text-sm ${
                           isCorrectOption
                             ? "bg-emerald-100 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                             : isWrongPick
@@ -280,9 +281,9 @@ function ReviewContent() {
                               : "text-slate-600 dark:text-slate-300"
                         }`}
                       >
-                        {letterFor(optionIndex)} {option}
+                        <span>{letterFor(optionIndex)}</span> <QuestionContent text={option} className="min-w-0 flex-1" />
                         {isWrongPick && <span className="ml-2 text-xs text-red-600 dark:text-red-400">(sua resposta)</span>}
-                      </p>
+                      </div>
                     );
                   })}
                 </div>

@@ -8,6 +8,7 @@ from django.db.models import Case, Count, IntegerField, Q, Value, When
 
 from apps.billing.services import capabilities_for
 from apps.questions.models import Exam, Question, UserAnswer
+from apps.questions.rich_text import plain_text
 from apps.questions.visibility import visible
 
 
@@ -80,9 +81,9 @@ def build_study_context(question_ids=None, exam_id=None, *, questions=None):
     if questions is None:
         questions = visible(Question.objects.filter(pk__in=question_ids or []).select_related("support_text"))[:5]
     for question in questions:
-        options = " | ".join(f"{index}: {str(text)[:600]}" for index, text in enumerate(question.options[:8]))
+        options = " | ".join(f"{index}: {plain_text(text)[:600]}" for index, text in enumerate(question.options[:8]))
         support = f"\nTexto de apoio ({question.support_text.title}): {question.support_text.content[:12000]}\nReferência: {question.support_text.reference}" if question.support_text_id else ""
-        parts.append(f"[Q{question.pk}] ({question.discipline}, {question.banca}, {question.year}): {question.statement[:3000]}{support}\nAlternativas (índice iniciado em zero): {options}\nGabarito cadastrado: {question.correct_answer}\nComentário cadastrado: {question.explanation[:2000] or 'Não disponível.'}")
+        parts.append(f"[Q{question.pk}] ({question.discipline}, {question.banca}, {question.year}): {question.statement[:3000]}{support}\nAlternativas (índice iniciado em zero): {options}\nGabarito cadastrado: {question.correct_answer}\nComentário cadastrado: {plain_text(question.explanation)[:2000] or 'Não disponível.'}")
     return "\n\n".join(parts)
 
 
