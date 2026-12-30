@@ -18,7 +18,7 @@ export default async function XrayListPage() {
     <PublicPage crumbs={[{ label: "Início", href: "/" }, { label: "Raio-X das bancas", href: "/raio-x" }]}>
       <header>
         <h1 className="text-3xl font-extrabold tracking-tight">Raio-X das bancas</h1>
-        <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">Veja quais disciplinas e assuntos mais caem nas provas de cada banca. Contamos as questões das provas reais do nosso banco.</p>
+        <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">Veja quais disciplinas e assuntos mais caem nas provas de cada banca. Contamos as questões de provas reais.</p>
       </header>
       {data?.results.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">

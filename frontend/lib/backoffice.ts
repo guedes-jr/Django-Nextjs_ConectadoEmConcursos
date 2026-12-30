@@ -613,3 +613,14 @@ export const syllabiAdmin = {
   remove: (id: number) => http.delete(`${SYLLABI}${id}/`),
   parse: (text: string) => http.post<{ items: SyllabusRow[] }>(`${SYLLABI}parse/`, { text }).then((r) => r.data.items),
 };
+
+/** Prova contada por disciplina, sem questões. `disciplines` é texto: uma "Disciplina: número" por linha. */
+export type ExamCount = { id: number; banca: number; banca_name: string; title: string; role: string; year: number; source_url: string; disciplines: string; total: number; is_published: boolean; same_exam: string; updated_at: string };
+export type ExamCountInput = { banca: string; title: string; role: string; year: string; source_url: string; disciplines: string };
+const EXAM_COUNTS = "/api/backoffice/content/exam-counts/";
+export const examCountsAdmin = {
+  list: () => http.get<{ results: ExamCount[]; can_manage: boolean }>(EXAM_COUNTS).then((r) => r.data),
+  create: (data: ExamCountInput) => http.post<ExamCount>(EXAM_COUNTS, data).then((r) => r.data),
+  update: (item: ExamCount, data: Partial<ExamCountInput> & { is_published?: boolean }) => http.patch<ExamCount>(`${EXAM_COUNTS}${item.id}/`, { ...data, updated_at: item.updated_at }).then((r) => r.data),
+  remove: (id: number) => http.delete(`${EXAM_COUNTS}${id}/`),
+};

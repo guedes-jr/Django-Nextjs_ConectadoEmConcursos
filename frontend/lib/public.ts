@@ -16,8 +16,8 @@ export type XrayCard = { slug: string; name: string; logo: string; exams: number
 export type Xray = {
   slug: string; name: string; logo: string; filter: string; role: { slug: string; name: string } | null; roles: { slug: string; name: string; exams: number }[];
   questions: number; years: [number, number]; others: number; indexable: boolean;
-  exams: { title: string; institution: string; role: string; year: number; questions: number }[];
-  disciplines: { name: string; count: number; percent: number; exams: number; classified: number; topics: { name: string; count: number; percent: number }[] }[];
+  exams: { title: string; role: string; year: number; source_url: string; questions: number }[];
+  disciplines: { name: string; count: number; percent: number; exams: number; stored: number; classified: number; topics: { name: string; count: number; percent: number }[] }[];
 };
 type SitemapEntry = { id: number; slug: string; updated_at: string };
 

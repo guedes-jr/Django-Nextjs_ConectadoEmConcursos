@@ -589,3 +589,29 @@ class TopicSuggestion(models.Model):
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ExamCount(models.Model):
+    """Prova contada só por disciplina, sem copiar questões. Alimenta o Raio-X da banca."""
+
+    banca = models.ForeignKey(BancaCatalog, on_delete=models.PROTECT, related_name="exam_counts")
+    title = models.CharField(max_length=200)
+    role = models.CharField(max_length=160)
+    year = models.PositiveSmallIntegerField()
+    source_url = models.URLField(max_length=600)
+    disciplines = models.JSONField(default=list)  # [{"name": "Português", "count": 20}]
+    is_published = models.BooleanField(default=False, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["banca", "title"], name="unique_exam_count_title")]
+
+    @property
+    def total(self):
+        return sum(item["count"] for item in self.disciplines)
+
+    def __str__(self):
+        return self.title

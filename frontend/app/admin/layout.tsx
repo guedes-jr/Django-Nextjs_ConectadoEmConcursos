@@ -57,6 +57,7 @@ const navGroups = [
       { href: "/admin/concursos", label: "Concursos", icon: Trophy },
       { href: "/admin/editais", label: "Editais", icon: ListChecks },
       { href: "/admin/provas", label: "Provas", icon: FilePlus2 },
+      { href: "/admin/raio-x", label: "Raio-X das bancas", icon: BarChart3 },
       { href: "/admin/questoes", label: "Questões", icon: HelpCircle },
       { href: "/admin/assuntos", label: "Assuntos", icon: Tags },
       { href: "/admin/textos-apoio", label: "Textos de apoio", icon: Search },

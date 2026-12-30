@@ -29,7 +29,9 @@ export function XrayView({ data }: { data: Xray }) {
   const withTopics = disciplines.filter((item) => item.topics.length > 0);
   const crumbs = [{ label: "Início", href: "/" }, { label: "Raio-X das bancas", href: "/raio-x" }, { label: data.name, href: `/raio-x/${data.slug}` }];
   if (role) crumbs.push({ label: role.name, href: pathOf(data) });
-  const practice = (discipline: string, topic = "") => `/questions?${new URLSearchParams({ discipline, ...(topic && { topic }), banca: data.filter })}`;
+  const practice = (discipline: string) => `/questions?${new URLSearchParams({ discipline, banca: data.filter })}`;
+  // Provas só contadas não têm questões para treinar.
+  const trainable = disciplines.find((item) => item.stored > 0);
   return (
     <PublicPage crumbs={crumbs}>
       <header className="flex items-start gap-4">
@@ -80,14 +82,16 @@ export function XrayView({ data }: { data: Xray }) {
         </section>
       ))}
 
-      <SignupCard title={`Treine para a ${data.name}`} text="Com a conta grátis, você responde às questões desta banca, confere a explicação e revisa o que errou." next={practice(disciplines[0].name)} action="Criar conta grátis" />
+      {trainable
+        ? <SignupCard title={`Treine para a ${data.name}`} text="Com a conta grátis, você responde às questões desta banca, confere a explicação e revisa o que errou." next={practice(trainable.name)} action="Criar conta grátis" />
+        : <SignupCard title={`Treine ${disciplines[0].name}`} text="Com a conta grátis, você pratica a disciplina com questões de outras bancas, confere a explicação e revisa o que errou." next={`/questions?${new URLSearchParams({ discipline: disciplines[0].name })}`} action="Criar conta grátis" />}
 
       <section className={cardClass}>
         <h2 className="text-xl font-bold">Provas analisadas</h2>
         <ul className="mt-4 space-y-3 text-sm leading-6">
-          {exams.map((exam, index) => <li key={index}><span className="break-words font-semibold">{exam.title}</span><br /><span className="text-slate-600 dark:text-slate-300">{[exam.role, exam.year, plural(exam.questions, "questão", "questões")].filter(Boolean).join(" · ")}</span></li>)}
+          {exams.map((exam, index) => <li key={index}><span className="break-words font-semibold">{exam.title}</span><br /><span className="text-slate-600 dark:text-slate-300">{[exam.role, exam.year, plural(exam.questions, "questão", "questões")].filter(Boolean).join(" · ")}</span>{exam.source_url && <> · <a href={exam.source_url} target="_blank" rel="noopener noreferrer nofollow" className={linkClass}>Ver no site oficial</a></>}</li>)}
         </ul>
-        <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">Entram só provas com pelo menos 30 questões no nosso banco. Questões anuladas ou ainda não cadastradas podem faltar. O próximo edital sempre vale mais que o histórico.</p>
+        <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">Entram só provas com pelo menos 30 questões contadas. Nas provas com link oficial, contamos as disciplinas sem reproduzir as questões. Questões anuladas ou ainda não cadastradas podem faltar. O próximo edital sempre vale mais que o histórico.</p>
       </section>
     </PublicPage>
   );

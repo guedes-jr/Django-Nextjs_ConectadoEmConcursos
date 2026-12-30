@@ -67,5 +67,35 @@ test("a visitor sees what each banca asks most and goes on to practise it", asyn
   await page.waitForURL(/\/questions\?.*banca=IBFC/);
   await expect(page.locator("label").filter({ hasText: /^Banca/ }).locator("select")).toHaveValue("IBFC");
   await expect(page.getByText("60 questões encontradas")).toBeVisible();
+
+  // An exam counted by discipline feeds the page without any question being copied.
+  await send(page, "/api/backoffice/content/bancas/", { name: "Banca Contada" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/raio-x");
+  await page.getByLabel("Banca", { exact: true }).selectOption({ label: "Banca Contada" });
+  await page.getByLabel("Prova", { exact: true }).fill("Prefeitura E2E — Agente — 2025");
+  await page.getByLabel("Cargo").fill("Agente");
+  await page.getByLabel("Ano").fill("2025");
+  await page.getByLabel("Link da prova no site oficial").fill("https://example.test/prova.pdf");
+  await page.getByLabel("Questões por disciplina").fill("LÍNGUA PORTUGUESA: 20\nInformática");
+  await page.getByRole("button", { name: "Salvar rascunho" }).click();
+  await expect(page.getByText("Não entendi a linha “Informática”", { exact: false })).toBeVisible();
+  await page.getByLabel("Questões por disciplina").fill("LÍNGUA PORTUGUESA: 20\nInformática: 15");
+  await page.getByRole("button", { name: "Salvar rascunho" }).click();
+  const card = page.getByRole("group", { name: "Prefeitura E2E — Agente — 2025" });
+  await expect(card).toContainText("35 questões");
+  expect((await page.request.get(`${API}/api/public/xray/banca-contada/`)).status()).toBe(404);
+  await card.getByRole("button", { name: "Publicar", exact: true }).click();
+  await expect(card.getByRole("button", { name: "Despublicar" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await visitor.goto("/raio-x/banca-contada");
+  await expect(visitor.getByRole("listitem").filter({ hasText: "Português" }).first()).toContainText("57,1%");
+  await expect(visitor.getByRole("link", { name: "Ver no site oficial" })).toHaveAttribute("href", "https://example.test/prova.pdf");
+  await expect(visitor.getByText("questões de outras bancas", { exact: false })).toBeVisible();
+  if (process.env.OUT) for (const [target, name] of [[page, "admin"], [visitor, "contada"]] as const) for (const theme of ["claro", "escuro"]) {
+    await target.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "escuro");
+    await target.waitForTimeout(300);
+    await target.screenshot({ path: `${process.env.OUT}/${name}-${theme}.png`, fullPage: true });
+  }
   await context.close();
 });
