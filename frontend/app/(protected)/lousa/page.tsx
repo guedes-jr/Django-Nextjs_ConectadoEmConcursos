@@ -44,10 +44,31 @@ const Excalidraw = dynamic(
 );
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
+type Draft = { id: number | null };
+type PendingSave = { draft: Draft; title: string; scene: any };
+
+// Only these survive a JSON round trip and belong to the drawing. The live
+// appState also holds runtime objects (e.g. the `collaborators` Map becomes `{}`
+// in JSON) that crash Excalidraw when restored.
+const savedAppState = ["viewBackgroundColor", "gridSize", "gridStep", "gridModeEnabled", "scrollX", "scrollY", "zoom"];
+
+function toScene(data: any) {
+  const appState = data?.appState ?? {};
+  return {
+    elements: Array.isArray(data?.elements) ? data.elements : [],
+    appState: Object.fromEntries(savedAppState.filter((key) => appState[key] != null).map((key) => [key, appState[key]])),
+    files: data?.files ?? {},
+  };
+}
 
 export default function WhiteboardPage() {
   const apiRef = useRef<any>(null);
-  const sketchIdRef = useRef<number | null>(null);
+  const draftRef = useRef<Draft>({ id: null });
+  const pendingSave = useRef<PendingSave | null>(null);
+  const saveChain = useRef<Promise<void>>(Promise.resolve());
+  const loadRequest = useRef(0);
+  const mounted = useRef(false);
+  const editorReady = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPayload = useRef("");
   const loadingScene = useRef(false);
@@ -67,6 +88,8 @@ export default function WhiteboardPage() {
   const refreshRecent = useCallback(async () => {
     try {
       setRecent(await listSketches());
+    } catch {
+      // The list is secondary: keep what is on screen.
     } finally {
       setLoadingList(false);
     }
@@ -79,52 +102,94 @@ export default function WhiteboardPage() {
     window.history.replaceState({}, "", url.toString());
   };
 
-  const loadSketch = useCallback(async (id: number) => {
+  // Sends the waiting change now. Saves run one at a time, so a new draft is
+  // created only once, and each save stays tied to the draft it was drawn on.
+  const flushSave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    setStatus("idle");
-    try {
-      const sketch = await getSketch(id);
-      loadingScene.current = true;
-      sketchIdRef.current = sketch.id;
-      setSketchId(sketch.id);
-      setTitle(sketch.title || "Rascunho");
-      lastPayload.current = JSON.stringify({ title: sketch.title, data: sketch.data });
-      replaceUrl(sketch.id);
-      pendingScene.current = sketch.data;
-      if (apiRef.current) {
-        apiRef.current.updateScene(sketch.data);
-        pendingScene.current = null;
-        window.setTimeout(() => { loadingScene.current = false; }, 0);
+    saveTimer.current = null;
+    const pending = pendingSave.current;
+    pendingSave.current = null;
+    if (!pending) return saveChain.current;
+
+    const { draft } = pending;
+    const name = pending.title.trim() || "Rascunho";
+    const payload = JSON.stringify({ title: name, data: pending.scene });
+    if (payload === lastPayload.current) return saveChain.current;
+    lastPayload.current = payload;
+    const { data } = JSON.parse(payload);
+    const isCurrent = () => mounted.current && draftRef.current === draft;
+
+    saveChain.current = saveChain.current.then(async () => {
+      try {
+        if (isCurrent()) setStatus("saving");
+        if (draft.id === null) {
+          draft.id = (await createSketch(name, data)).id;
+          if (isCurrent()) {
+            setSketchId(draft.id);
+            replaceUrl(draft.id);
+          }
+        } else {
+          await updateSketch(draft.id, { title: name, data });
+        }
+        if (isCurrent()) {
+          setStatus("saved");
+          window.setTimeout(() => setStatus((value) => (value === "saved" ? "idle" : value)), 1000);
+        }
+        if (mounted.current) await refreshRecent();
+      } catch {
+        if (lastPayload.current === payload) lastPayload.current = "";
+        if (isCurrent()) setStatus("error");
       }
-    } catch {
-      setStatus("error");
-      loadingScene.current = false;
-    }
+    });
+    return saveChain.current;
+  }, [refreshRecent]);
+
+  const showScene = useCallback((scene: any) => {
+    loadingScene.current = true;
+    apiRef.current.resetScene();
+    apiRef.current.addFiles(Object.values(scene.files));
+    apiRef.current.updateScene({ elements: scene.elements, appState: scene.appState });
+    window.setTimeout(() => { loadingScene.current = false; }, 0);
   }, []);
 
+  const loadSketch = useCallback(async (id: number) => {
+    const request = ++loadRequest.current;
+    setStatus("idle");
+    await flushSave();
+    try {
+      const sketch = await getSketch(id);
+      if (!mounted.current || request !== loadRequest.current) return;
+      const scene = toScene(sketch.data);
+      draftRef.current = { id: sketch.id };
+      setSketchId(sketch.id);
+      setTitle(sketch.title || "Rascunho");
+      lastPayload.current = JSON.stringify({ title: sketch.title || "Rascunho", data: scene });
+      replaceUrl(sketch.id);
+      if (editorReady.current) showScene(scene);
+      else pendingScene.current = scene;
+    } catch {
+      if (mounted.current && request === loadRequest.current) setStatus("error");
+    }
+  }, [flushSave, showScene]);
+
   useEffect(() => {
+    mounted.current = true;
     void refreshRecent();
     const id = new URLSearchParams(window.location.search).get("id");
     if (id && /^\d+$/.test(id)) void loadSketch(Number(id));
-  }, [loadSketch, refreshRecent]);
-
-  useEffect(() => () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-  }, []);
-
-  useEffect(() => {
-    if (apiRef.current && pendingScene.current) {
-      const scene = pendingScene.current;
-      pendingScene.current = null;
-      apiRef.current.updateScene(scene);
-      window.setTimeout(() => { loadingScene.current = false; }, 0);
-    }
-  }, []);
+    return () => {
+      mounted.current = false;
+      editorReady.current = false;
+      void flushSave();
+    };
+  }, [flushSave, loadSketch, refreshRecent]);
 
   const startNew = () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
+    void flushSave();
+    loadRequest.current += 1;
+    pendingScene.current = null;
     loadingScene.current = true;
-    sketchIdRef.current = null;
+    draftRef.current = { id: null };
     setSketchId(null);
     setTitle("Rascunho");
     setStatus("idle");
@@ -134,38 +199,26 @@ export default function WhiteboardPage() {
     window.setTimeout(() => { loadingScene.current = false; }, 0);
   };
 
-  const queueSave = (data: any) => {
+  const handleChange = (elements: any, appState: any, files: any) => {
+    // Excalidraw replaces the scene while it starts; restore only after that.
+    editorReady.current = true;
+    if (pendingScene.current) {
+      const scene = pendingScene.current;
+      pendingScene.current = null;
+      showScene(scene);
+      return;
+    }
     if (loadingScene.current) return;
+    // Opening the page is not a draft yet.
+    if (draftRef.current.id === null && !elements.some((element: any) => !element.isDeleted)) return;
+
+    pendingSave.current = { draft: draftRef.current, title, scene: toScene({ elements, appState, files }) };
     if (saveTimer.current) clearTimeout(saveTimer.current);
-
-    saveTimer.current = setTimeout(async () => {
-      const normalizedTitle = title.trim() || "Rascunho";
-      const payload = JSON.stringify({ title: normalizedTitle, data });
-      if (payload === lastPayload.current) return;
-
-      try {
-        setStatus("saving");
-        const currentId = sketchIdRef.current;
-        if (currentId === null) {
-          const created = await createSketch(normalizedTitle, data);
-          sketchIdRef.current = created.id;
-          setSketchId(created.id);
-          replaceUrl(created.id);
-        } else {
-          await updateSketch(currentId, { title: normalizedTitle, data });
-        }
-        lastPayload.current = payload;
-        setStatus("saved");
-        await refreshRecent();
-        window.setTimeout(() => setStatus("idle"), 1000);
-      } catch {
-        setStatus("error");
-      }
-    }, 600);
+    saveTimer.current = setTimeout(() => void flushSave(), 600);
   };
 
   const saveTitle = async () => {
-    const id = sketchIdRef.current;
+    const { id } = draftRef.current;
     if (id === null) return;
     try {
       setStatus("saving");
@@ -179,8 +232,11 @@ export default function WhiteboardPage() {
 
   const removeSketch = async (sketch: Sketch) => {
     if (!window.confirm(`Excluir o rascunho “${sketch.title}”?`)) return;
+    const isOpen = draftRef.current.id === sketch.id;
+    if (isOpen) pendingSave.current = null;
+    await saveChain.current;
     await deleteSketch(sketch.id);
-    if (sketchIdRef.current === sketch.id) startNew();
+    if (isOpen) startNew();
     await refreshRecent();
   };
 
@@ -229,9 +285,7 @@ export default function WhiteboardPage() {
               excalidrawAPI={(api: any) => {
                 apiRef.current = api;
               }}
-              onChange={(elements: any, appState: any, files: any) => {
-                queueSave({ elements, appState, files });
-              }}
+              onChange={handleChange}
             />
           </div>
         </section>
