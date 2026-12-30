@@ -5,6 +5,7 @@ export type Exam = {
   id: number;
   title: string;
   banca: string;
+  banca_logo?: string;
   institution: string;
   role: string;
   year: number;

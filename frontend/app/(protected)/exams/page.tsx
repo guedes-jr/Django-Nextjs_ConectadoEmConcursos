@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronRight, Search } from "lucide-react";
 
+import { BancaLogo } from "@/components/BancaLogo";
 import { Exam, listExams } from "@/lib/exams";
 
 
@@ -70,7 +71,7 @@ export default function ExamsPage() {
           {exams.map((exam) => (
             <Link key={exam.id} href={`/exams/${exam.id}`} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-700 dark:hover:bg-blue-950/30 max-[520px]:gap-3 max-[520px]:p-4">
               <div className="flex min-w-0 items-start gap-4 max-[520px]:gap-3">
-                <div className="rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-950 dark:text-blue-300 max-[520px]:rounded-lg max-[520px]:p-2"><BookOpen className="h-5 w-5 max-[520px]:h-4 max-[520px]:w-4" /></div>
+                <BancaLogo src={exam.banca_logo} fallback={<div className="rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-950 dark:text-blue-300 max-[520px]:rounded-lg max-[520px]:p-2"><BookOpen className="h-5 w-5 max-[520px]:h-4 max-[520px]:w-4" /></div>} />
                 <div className="min-w-0">
                   <h2 className="font-semibold text-slate-900 dark:text-slate-100 max-[520px]:text-[15px]">{exam.banca} — {exam.title}</h2>
                   <p className="mt-1 text-sm text-slate-500">{exam.institution || "Instituição não informada"} · {exam.role || "Cargo não informado"} · {exam.year}<span className="sm:hidden"> · {exam.question_count} disponíveis</span></p>

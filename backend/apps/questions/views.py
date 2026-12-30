@@ -46,7 +46,7 @@ class ExamViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        queryset = Exam.objects.filter(is_published=True).select_related("concurso").annotate(
+        queryset = Exam.objects.filter(is_published=True).select_related("concurso", "banca_catalog").annotate(
             question_count=Count(
                 "questions", filter=Q(questions__status=Question.Status.APPROVED),
                 distinct=True,

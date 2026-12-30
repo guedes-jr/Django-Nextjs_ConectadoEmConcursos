@@ -66,6 +66,7 @@ urlpatterns = [
     path("content/official-exams/documents/<int:pk>/pair/", question_content_api.official_exam_pair, name="official-exam-pair"),
     path("content/bancas/", question_content_api.bancas, name="bancas"),
     path("content/bancas/<int:pk>/", question_content_api.banca_detail, name="banca-detail"),
+    path("content/bancas/<int:pk>/logo/", question_content_api.banca_logo, name="banca-logo"),
     path("content/bancas/<int:pk>/aliases/", question_content_api.banca_aliases, name="banca-aliases"),
     path("content/sources/", question_content_api.sources, name="question-sources"),
     path("content/sources/catalog/", question_content_api.source_catalog, name="question-source-catalog"),

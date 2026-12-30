@@ -1,5 +1,6 @@
 "use client";
 
+import { BancaLogo } from "@/components/BancaLogo";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -214,6 +215,7 @@ export default function ConcursosPage() {
                   key={`${item.source}-${item.id}`}
                   className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-700 md:flex-row md:items-start md:justify-between"
                 >
+                  <BancaLogo src={item.banca_logo} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[item.status]}`}>

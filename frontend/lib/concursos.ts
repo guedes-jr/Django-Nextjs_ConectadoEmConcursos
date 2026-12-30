@@ -16,6 +16,7 @@ export type Concurso = {
   deadline: string | null;
   official_url: string;
   banca_name: string|null;
+  banca_logo?: string;
   source_url: string;
   source: string;
   vacancies: number | null;

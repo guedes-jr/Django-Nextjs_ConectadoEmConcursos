@@ -7,6 +7,10 @@ from apps.questions.visibility import visible
 
 class ExamSerializer(serializers.ModelSerializer):
     concurso = serializers.SerializerMethodField()
+    banca_logo = serializers.SerializerMethodField()
+
+    def get_banca_logo(self, exam):
+        return exam.banca_catalog.logo_url if exam.banca_catalog else ""
 
     def get_concurso(self, exam):
         item = exam.concurso
@@ -21,7 +25,7 @@ class ExamSerializer(serializers.ModelSerializer):
         model = Exam
         fields = [
             "id", "title", "banca", "institution", "role", "year",
-            "question_count", "pending_question_count", "disciplines", "concurso", "level", "state",
+            "question_count", "pending_question_count", "disciplines", "concurso", "level", "state", "banca_logo",
         ]
 
     def get_disciplines(self, exam):

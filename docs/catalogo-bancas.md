@@ -138,3 +138,12 @@ O código foi publicado por overlay controlado sobre `5e50bd3`; os arquivos loca
 ainda precisam acompanhar o próximo commit/push. O atualizador verifica as duas
 novas migrações na origem Git antes de entrar em manutenção, impedindo publicar
 uma versão que desconheça o esquema ativo.
+
+## Logos
+
+O logo é enviado em **Admin → Bancas**, no formulário da banca (PNG, JPG ou WebP de
+até 2 MB). O servidor regrava a imagem em WebP de até 256 × 256 pixels, com fundo
+branco e margens iguais, e a guarda em `MEDIA_ROOT/bancas/`. O arquivo original não é
+publicado e o anterior é apagado na troca. Sem arquivo, vale o link de imagem, se
+houver; sem nenhum dos dois, as telas mostram o ícone padrão. Use a marca oficial da
+organizadora, obtida no site dela.

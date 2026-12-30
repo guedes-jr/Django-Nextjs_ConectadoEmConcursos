@@ -6,6 +6,11 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Logo das bancas enviado em Admin → Bancas, convertido para WebP e padronizado no servidor, e exibido em provas, concursos e no catálogo; sem logo, permanece o ícone padrão.
+- Páginas da prova e do concurso voltam a ter título e dados legíveis no tema escuro.
+
+- Classificação de assuntos por IA deixa de falhar com modelos gratuitos que raciocinam antes de responder.
+
 - Tela de login e cadastro redesenhada: campos visíveis no tema escuro, opção de mostrar a senha, rótulos ligados aos campos e requisitos de senha em linguagem simples.
 
 - Login com Google: credenciais lidas do ambiente, ligação segura à conta de mesmo e-mail e fim do erro 500 quando faltam credenciais; o botão só aparece quando o recurso está configurado.

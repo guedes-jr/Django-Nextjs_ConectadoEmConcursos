@@ -84,6 +84,7 @@ def concurso_repr(item: Concurso) -> dict:
         "title": item.title,
         "official_url": item.official_url,
         "banca_name": item.banca.name if item.banca_id else None,
+        "banca_logo": item.banca.logo_url if item.banca_id else "",
         "organization": item.organization,
         "headline": item.headline,
         "roles": item.roles,
@@ -255,7 +256,7 @@ def concurso_detail(request, pk):
     from apps.questions.serializers import ExamSerializer
     from .catalog import public_resources
     item = get_object_or_404(Concurso.objects.select_related("banca"), pk=pk, editorial_status=Concurso.EditorialStatus.PUBLISHED)
-    exams = Exam.objects.filter(concurso=item, is_published=True).select_related("concurso").annotate(
+    exams = Exam.objects.filter(concurso=item, is_published=True).select_related("concurso", "banca_catalog").annotate(
         question_count=Count("questions", filter=Q(questions__status=Question.Status.APPROVED), distinct=True),
         pending_question_count=Count("questions", filter=Q(questions__status=Question.Status.PENDING), distinct=True))
     return Response({**concurso_repr(item), "description": item.description, "body": item.body,

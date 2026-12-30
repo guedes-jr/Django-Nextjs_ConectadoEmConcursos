@@ -938,6 +938,8 @@ def _banca_payload(banca, include_aliases=True):
         "official_url": banca.official_url,
         "description": banca.description,
         "image_url": banca.image_url,
+        "logo": banca.logo_url,
+        "has_logo_file": bool(banca.logo),
         "is_active": banca.is_active,
         "is_featured": banca.is_featured,
         "created_by": banca.created_by.get_username() if banca.created_by else None,
@@ -1067,6 +1069,36 @@ def banca_aliases(request, pk):
     payload = {"id": alias.id, "alias": alias.alias, "created_at": alias.created_at}
     audit_log(request, action="banca.alias_added", resource_type="banca", resource_id=banca.id, after={"alias": alias.alias})
     return Response(payload, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([EditorialAccess])
+@parser_classes([MultiPartParser])
+def banca_logo(request, pk):
+    from apps.questions.logos import normalize_logo
+    banca = BancaCatalog.objects.filter(pk=pk).first()
+    if not banca:
+        return Response({"detail": "Banca não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+    previous, storage = banca.logo.name, banca.logo.storage
+    if request.method == "POST":
+        upload = request.FILES.get("logo")
+        if not upload:
+            return Response({"logo": ["Escolha uma imagem."]}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            banca.logo.save("logo.webp", normalize_logo(upload), save=False)
+        except ValidationError as exc:
+            return _validation_response(exc)
+    else:
+        banca.logo = ""
+    banca.updated_by = request.user
+    # Sem save(): trocar a imagem não revalida nome nem refaz vínculos da banca.
+    BancaCatalog.objects.filter(pk=pk).update(logo=banca.logo.name or "", updated_by=request.user, updated_at=timezone.now())
+    if previous and previous != banca.logo.name:
+        storage.delete(previous)
+    audit_log(request, action="banca.logo_updated" if banca.logo else "banca.logo_removed", resource_type="banca", resource_id=banca.id,
+              before={"logo": previous}, after={"logo": banca.logo.name or ""})
+    return Response({"logo": banca.logo_url, "has_logo_file": bool(banca.logo)})
+
 
 MANUAL_SOURCE_SLUG = "manual"
 

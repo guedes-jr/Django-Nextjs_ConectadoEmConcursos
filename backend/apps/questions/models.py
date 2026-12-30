@@ -1,3 +1,4 @@
+import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -50,6 +51,11 @@ class Exam(models.Model):
         return f"{self.banca} - {self.title} ({self.year})"
 
 
+def banca_logo_path(instance, filename):
+    # Nome novo a cada envio: o navegador nunca mostra o logo anterior em cache.
+    return f"bancas/{instance.pk}-{uuid.uuid4().hex[:12]}.webp"
+
+
 class BancaCatalog(models.Model):
     """Catálogo editorial de bancas, sem substituir os campos textuais existentes."""
 
@@ -59,6 +65,7 @@ class BancaCatalog(models.Model):
     official_url = models.URLField(max_length=600, blank=True)
     description = models.TextField(blank=True)
     image_url = models.URLField(max_length=600, blank=True)
+    logo = models.ImageField(upload_to=banca_logo_path, max_length=200, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
     is_featured = models.BooleanField(default=False, db_index=True)
     created_by = models.ForeignKey(
@@ -74,6 +81,11 @@ class BancaCatalog(models.Model):
 
     class Meta:
         ordering = ["name"]
+
+    @property
+    def logo_url(self):
+        """Arquivo enviado ou, na falta dele, o link informado. Vazio usa o ícone padrão."""
+        return self.logo.url if self.logo else self.image_url
 
     def clean(self):
         self.name = " ".join((self.name or "").split())
