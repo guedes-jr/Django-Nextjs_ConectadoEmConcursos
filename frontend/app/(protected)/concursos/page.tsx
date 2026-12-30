@@ -9,6 +9,7 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
+  ListChecks,
   Search,
   Users,
   Wallet,
@@ -140,10 +141,10 @@ export default function ConcursosPage() {
         <div className="mx-auto max-w-6xl space-y-6">
           <header className="flex flex-col gap-2">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Concursos públicos com inscrições abertas
+              Concursos públicos
             </h1>
             <p className="text-slate-500 dark:text-slate-400">
-              Concursos de todo o Brasil reunidos e atualizados diariamente. Acesse dados, documentos e provas de cada concurso.
+              Inscrições abertas primeiro. Acesse dados, documentos e provas de cada concurso.
             </p>
           </header>
 
@@ -221,6 +222,11 @@ export default function ConcursosPage() {
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[item.status]}`}>
                         {statusLabels[item.status]}
                       </span>
+                      {item.has_syllabus && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+                          <ListChecks size={13} aria-hidden="true" /> Edital verticalizado
+                        </span>
+                      )}
                       {item.state && (
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                           {item.state}
@@ -264,7 +270,7 @@ export default function ConcursosPage() {
                     {item.deadline && (
                       <div className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
                         <CalendarDays size={15} />
-                        <span>Inscrições até {formatDate(item.deadline)}</span>
+                        <span>{item.status === "closed" ? "Inscrições encerradas em" : "Inscrições até"} {formatDate(item.deadline)}</span>
                       </div>
                     )}
                     {item.deadline && item.status === "open" && days != null && (

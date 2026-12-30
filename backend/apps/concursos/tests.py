@@ -96,7 +96,7 @@ class ConcursoApiTests(TestCase):
         Concurso.objects.create(
             source="pci", external_id="1", title="Concurso SE 2026",
             organization="Órgão do SE", state="SE", status="open",
-            deadline=date(2026, 10, 15), roles=["Auxiliar"], levels=["Médio"],
+            deadline=date(2099, 10, 15), roles=["Auxiliar"], levels=["Médio"],
             headline="10 vagas", vacancies=10, max_salary=3000,
         )
         Concurso.objects.create(

@@ -495,8 +495,8 @@ def overview(request):
                 "news_unpublished": news_unpublished,
                 "community_posts": posts,
                 "concursos_total": Concurso.objects.count(),
-                "concursos_open": Concurso.objects.filter(
-                    status=Concurso.Status.OPEN
+                "concursos_open": Concurso.objects.filter(status=Concurso.Status.OPEN).exclude(
+                    deadline__lt=timezone.localdate()
                 ).count(),
             },
             "backups": {

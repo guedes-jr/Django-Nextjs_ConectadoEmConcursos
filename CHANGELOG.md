@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Concursos com prazo vencido passam a contar como encerrados na lista, nos filtros e no painel; os abertos vêm primeiro, começando pelos que têm edital verticalizado, agora com selo.
+
 - Logo das bancas enviado em Admin → Bancas, convertido para WebP e padronizado no servidor, e exibido em provas, concursos e no catálogo; sem logo, permanece o ícone padrão.
 - Páginas da prova e do concurso voltam a ter título e dados legíveis no tema escuro.
 

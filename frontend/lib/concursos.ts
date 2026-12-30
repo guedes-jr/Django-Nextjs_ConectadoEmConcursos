@@ -13,6 +13,7 @@ export type Concurso = {
   state: string;
   region: string;
   status: ConcursoStatus;
+  has_syllabus: boolean;
   deadline: string | null;
   official_url: string;
   banca_name: string|null;

@@ -1,11 +1,12 @@
 from collections import Counter
 
-from django.db.models import Case, Count, F, Q, When
+from django.db.models import Case, CharField, Count, Exists, F, OuterRef, Q, Value, When
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import ArticleView, Concurso, NewsArticle
+from .models import ArticleView, Concurso, NewsArticle, Syllabus
 
 
 AREAS = [
@@ -78,7 +79,17 @@ def classify_area(item: Concurso) -> tuple[str, str]:
     return "outros", AREA_LABELS["outros"]
 
 
+def with_situation(queryset):
+    """Situação de hoje: prazo vencido conta como encerrado, sem alterar o dado gravado."""
+    expired = Q(status=Concurso.Status.OPEN, deadline__lt=timezone.localdate())
+    return queryset.annotate(
+        situation=Case(When(expired, then=Value(Concurso.Status.CLOSED)), default=F("status"), output_field=CharField()),
+        has_syllabus=Exists(Syllabus.objects.filter(concurso=OuterRef("pk"), is_published=True)),
+    )
+
+
 def concurso_repr(item: Concurso) -> dict:
+    """Espera um concurso vindo de `with_situation`."""
     return {
         "id": item.id,
         "title": item.title,
@@ -91,7 +102,8 @@ def concurso_repr(item: Concurso) -> dict:
         "levels": item.levels,
         "state": item.state,
         "region": item.region,
-        "status": item.status,
+        "status": item.situation,
+        "has_syllabus": item.has_syllabus,
         "deadline": item.deadline.isoformat() if item.deadline else None,
         "source_url": item.source_url,
         "source": item.source,
@@ -119,7 +131,7 @@ def news_repr(item: NewsArticle, *, include_body=True) -> dict:
 
 @api_view(["GET"])
 def concursos_list(request):
-    queryset = Concurso.objects.filter(editorial_status=Concurso.EditorialStatus.PUBLISHED).select_related("banca")
+    queryset = with_situation(Concurso.objects.filter(editorial_status=Concurso.EditorialStatus.PUBLISHED).select_related("banca"))
     state = request.query_params.get("state")
     status = request.query_params.get("status")
     region = request.query_params.get("region")
@@ -132,7 +144,7 @@ def concursos_list(request):
         queryset = queryset.filter(state__in=states)
     if status:
         statuses = [s.strip() for s in status.split(",") if s.strip()]
-        queryset = queryset.filter(status__in=statuses)
+        queryset = queryset.filter(situation__in=statuses)
     if region:
         regions = [r.strip().lower() for r in region.split(",") if r.strip()]
         region_q = Q()
@@ -166,17 +178,21 @@ def concursos_list(request):
                 ).most_common()
             ],
             "statuses": list(
-                queryset.values("status").annotate(count=Count("id")).order_by("status")
+                {"status": row["situation"], "count": row["count"]}
+                for row in queryset.order_by("situation").values("situation").annotate(count=Count("id"))
             ),
             "total": queryset.count(),
         }
 
     priority = Case(
-        When(status=Concurso.Status.OPEN, then=0),
-        When(status=Concurso.Status.EXPECTED, then=1),
+        When(situation=Concurso.Status.OPEN, then=0),
+        When(situation=Concurso.Status.EXPECTED, then=1),
         default=2,
     )
-    queryset = queryset.order_by(priority, F("deadline").asc(nulls_last=True), "title")
+    # Encerrados do mais recente ao mais antigo; os demais, do prazo mais próximo ao mais distante.
+    closed_deadline = Case(When(situation=Concurso.Status.CLOSED, then=F("deadline")))
+    queryset = queryset.order_by(priority, "-has_syllabus", closed_deadline.desc(nulls_last=True),
+                                 F("deadline").asc(nulls_last=True), "title")
 
     try:
         limit = int(request.query_params.get("limit", 30))
@@ -255,7 +271,7 @@ def concurso_detail(request, pk):
     from apps.questions.models import Exam, Question
     from apps.questions.serializers import ExamSerializer
     from .catalog import public_resources
-    item = get_object_or_404(Concurso.objects.select_related("banca"), pk=pk, editorial_status=Concurso.EditorialStatus.PUBLISHED)
+    item = get_object_or_404(with_situation(Concurso.objects.select_related("banca")), pk=pk, editorial_status=Concurso.EditorialStatus.PUBLISHED)
     exams = Exam.objects.filter(concurso=item, is_published=True).select_related("concurso", "banca_catalog").annotate(
         question_count=Count("questions", filter=Q(questions__status=Question.Status.APPROVED), distinct=True),
         pending_question_count=Count("questions", filter=Q(questions__status=Question.Status.PENDING), distinct=True))
