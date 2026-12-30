@@ -4,7 +4,7 @@ from django.urls import path
 from apps.billing.referrals import program_settings
 from apps.notifications import admin_api
 
-from . import concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, syllabus_api, topics_api, views
+from . import ai_balance_api, concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, syllabus_api, topics_api, views
 
 app_name = "backoffice"
 
@@ -32,6 +32,7 @@ urlpatterns = [
     path("content/support-texts/", support_text_api.support_texts, name="support-texts"),
     path("content/support-texts/<int:pk>/", support_text_api.support_text_detail, name="support-text-detail"),
     path("content/questions/<int:pk>/support-text/", support_text_api.question_support_text, name="question-support-text"),
+    path("ai-balance/", ai_balance_api.balance, name="ai-balance"),
     path("overview/", views.overview, name="overview"),
     path("editorial-dashboard/", views.editorial_dashboard, name="editorial-dashboard"),
     path("diagnostics/overview/", views.diagnostics_overview, name="diagnostics-overview"),

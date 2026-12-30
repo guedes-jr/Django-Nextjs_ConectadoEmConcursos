@@ -625,3 +625,10 @@ export const examCountsAdmin = {
   update: (item: ExamCount, data: Partial<ExamCountInput> & { is_published?: boolean }) => http.patch<ExamCount>(`${EXAM_COUNTS}${item.id}/`, { ...data, updated_at: item.updated_at }).then((r) => r.data),
   remove: (id: number) => http.delete(`${EXAM_COUNTS}${id}/`),
 };
+
+/** Saldo do OpenRouter usado nas discursivas. */
+export type AiBalance = { enabled: false } | { enabled: true; state: "unknown" | "ok" | "low" | "empty" | "refused"; label: string; message: string; remaining: number | null; checked_at: string | null };
+export const aiBalance = {
+  get: () => http.get<AiBalance>("/api/backoffice/ai-balance/").then((r) => r.data),
+  check: () => http.post<AiBalance>("/api/backoffice/ai-balance/").then((r) => r.data),
+};

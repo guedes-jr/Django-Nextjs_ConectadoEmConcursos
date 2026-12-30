@@ -178,3 +178,18 @@ class Essay(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["user", "started_at"])]
+
+
+class AiBalance(models.Model):
+    """Última leitura do saldo no OpenRouter. Uma linha só."""
+
+    class State(models.TextChoices):
+        UNKNOWN = "unknown", "Ainda não verificado"
+        OK = "ok", "Saldo suficiente"
+        LOW = "low", "Saldo baixo"
+        EMPTY = "empty", "Sem saldo"
+        REFUSED = "refused", "Chave recusada"
+
+    state = models.CharField(max_length=10, choices=State.choices, default=State.UNKNOWN)
+    remaining = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)

@@ -61,4 +61,18 @@ test("a student on the advanced plan has an essay graded as an estimate", async 
   await expect(page.getByText("9 de 10 correções disponíveis neste mês", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Minhas correções" })).toHaveCount(0);
   expect((await plan("padrao")).ok()).toBeTruthy();
+
+  // A low balance is shown to the team, which can check it on demand.
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await admin.goto("/admin");
+  const balance = admin.getByRole("region", { name: "Saldo da IA" });
+  await balance.getByRole("button", { name: "Verificar agora" }).click();
+  await expect(balance).toContainText("Saldo baixo");
+  await expect(balance).toContainText("US$ 1,50");
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  if (process.env.OUT) for (const theme of ["claro", "escuro"]) {
+    await admin.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "escuro");
+    await admin.waitForTimeout(250);
+    await admin.screenshot({ path: `${process.env.OUT}/saldo-${theme}.png` });
+  }
 });

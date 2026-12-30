@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 import json
 import os
@@ -55,6 +56,8 @@ OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 OPENROUTER_ALLOW_PAID = os.getenv("OPENROUTER_ALLOW_PAID", "false").lower() == "true"
 # Correção de discursivas: modelo próprio, que pode ser pago. Vazio deixa o recurso desligado.
 ESSAY_MODEL = os.getenv("ESSAY_MODEL", "").strip()
+# Abaixo deste valor, em dólares, a equipe recebe o aviso de saldo baixo.
+AI_BALANCE_ALERT_USD = Decimal(os.getenv("AI_BALANCE_ALERT_USD", "2"))
 OPENROUTER_TIMEOUT = int(os.getenv("OPENROUTER_TIMEOUT", "45"))
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")

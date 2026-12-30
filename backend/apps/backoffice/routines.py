@@ -26,6 +26,7 @@ CATALOG = {
     "sync_sources": {"title": "Buscar concursos e notícias", "command": "sync_sources", "timeout": 300},
     "archive_old_news": {"title": "Arquivar notícias antigas", "command": "archive_old_news", "timeout": 300},
     "send_push_reminders": {"title": "Enviar avisos no celular", "command": "send_push_reminders", "timeout": 900},
+    "check_ai_balance": {"title": "Conferir saldo da IA", "command": "check_ai_balance", "timeout": 120},
     "backup": {"title": "Backup de banco e mídia", "command": "backup_db", "timeout": 900},
 }
 TIMEZONES = ["America/Fortaleza", "America/Sao_Paulo", "UTC"]

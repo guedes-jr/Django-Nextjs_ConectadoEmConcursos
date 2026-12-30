@@ -20,6 +20,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.billing.services import capabilities_for
+from . import ai_balance
 from .models import Essay
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -57,6 +58,10 @@ class EssayUnavailable(Exception):
     pass
 
 
+class ProviderRefused(EssayUnavailable):
+    """Sem saldo ou sem permissão: repetir agora não adianta."""
+
+
 def configured():
     """Nunca usa o modelo gratuito do chat: nos testes ele falhou na maioria das correções."""
     return bool(settings.OPENROUTER_API_KEY and settings.ESSAY_MODEL)
@@ -69,6 +74,17 @@ def _messages(essay):
             {"role": "user", "content": f"Critérios:\n{criteria}\n\n<enunciado>\n{essay.prompt}\n</enunciado>{reference}\n\n<texto_do_aluno>\n{essay.text}\n</texto_do_aluno>"}]
 
 
+def _refused(status):
+    if status == 402:
+        ai_balance.save_state(ai_balance.State.EMPTY)
+    else:
+        try:
+            ai_balance.check()
+        except ai_balance.BalanceUnavailable:
+            pass
+    raise ProviderRefused
+
+
 def ask_model(messages) -> tuple[str, str]:
     """Resposta e modelo usado."""
     try:
@@ -76,6 +92,8 @@ def ask_model(messages) -> tuple[str, str]:
             json={"model": settings.ESSAY_MODEL, "messages": messages, "temperature": 0, "max_tokens": MAX_OUTPUT_TOKENS, "reasoning": {"effort": "low"},
                   # Só provedores que não guardam o texto para treinar modelos.
                   "provider": {"allow_fallbacks": True, "data_collection": "deny"}})
+        if response.status_code in (401, 402, 403):
+            _refused(response.status_code)
         response.raise_for_status()
         payload = response.json()
         return payload["choices"][0]["message"]["content"] or "", str(payload.get("model") or settings.ESSAY_MODEL)[:80]
@@ -128,9 +146,10 @@ def correct(essay_id, attempt):
         try:
             raw, model = ask_model(_messages(essay))
             result = parse_result(raw, essay)
-        except EssayUnavailable:
-            if final:
+        except EssayUnavailable as exc:
+            if final or isinstance(exc, ProviderRefused):
                 current.update(status=Essay.Status.FAILED)
+                return
             continue
         current.update(status=Essay.Status.DONE, result=result, score=sum(row["score"] for row in result["criteria"]), model=model)
         return
@@ -160,7 +179,7 @@ def _payload(essay, *, full=False):
 
 def _refusal(user):
     """Motivo para não corrigir agora, ou None. Chamar com o usuário travado."""
-    if not configured():
+    if not configured() or ai_balance.paused():
         return Response({"detail": "A correção por IA está indisponível no momento."}, status=503)
     credits = credits_for(user)
     if not credits["limit"]:
@@ -183,7 +202,7 @@ def essays(request):
     _expire(request.user)
     if request.method == "GET":
         rows = Essay.objects.filter(user=request.user, is_deleted=False).defer("text", "reference", "result")[:100]
-        return Response({"credits": credits_for(request.user), "available": configured(), "limits": {key: LIMITS[key] for key in LIMITS},
+        return Response({"credits": credits_for(request.user), "available": configured() and not ai_balance.paused(), "limits": {key: LIMITS[key] for key in LIMITS},
                          "kinds": [{"id": kind.value, "label": kind.label, "criteria": [{"name": name, "max": top} for _, name, top in CRITERIA[kind]]} for kind in Essay.Kind],
                          "results": [_payload(row) for row in rows]})
     kind = request.data.get("kind")

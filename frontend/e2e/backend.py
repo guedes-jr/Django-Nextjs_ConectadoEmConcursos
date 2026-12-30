@@ -52,7 +52,9 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
                                source_url="https://example.test/noticia", editorial_status="published", is_published=True)
     # Synthetic grader: the essay flow runs without contacting any AI provider.
     import json
-    from apps.workspace import essays
+    from decimal import Decimal
+    from apps.workspace import ai_balance, essays
+    ai_balance.fetch_remaining = lambda: Decimal("1.50")
     essays.configured = lambda: True
     essays.ask_model = lambda messages: (json.dumps({
         "criterios": {"tema": {"nota": 20, "comentario": "O texto atende ao tema."}, "conteudo": {"nota": 18, "comentario": "Faltam dados que sustentem os argumentos."},

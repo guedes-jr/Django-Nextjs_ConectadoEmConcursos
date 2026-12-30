@@ -19,6 +19,7 @@ import { backoffice, Overview, formatDate } from "@/lib/backoffice";
 import type { ChatUsageReport, StudyReport } from "@/lib/backoffice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AiBalanceCard } from "@/components/admin/AiBalanceCard";
 import { StatCard } from "@/components/admin/StatCard";
 import { Notice, LoadingState } from "@/components/admin/Notice";
 import { StatusBadge, BadgeViolet } from "@/components/admin/StatusBadge";
@@ -117,6 +118,8 @@ export default function AdminOverviewPage() {
           <RefreshCw className="h-4 w-4" /> Atualizar
         </Button>
       </section>
+
+      <AiBalanceCard />
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

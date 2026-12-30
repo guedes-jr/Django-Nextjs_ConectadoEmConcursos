@@ -96,3 +96,11 @@ commit/push. Não houve exclusão de banco nem envio de mensagens.
 - Os créditos por mês ficam em Admin → Planos (`essays_monthly`). Correção que falha não gasta crédito.
 - O pedido usa `data_collection: deny` e não leva nome, e-mail ou identificador do aluno.
 - Uma correção travada vira "não corrigida" após cinco minutos, e o aluno pode tentar de novo.
+
+### Saldo do OpenRouter
+
+- A rotina "Conferir saldo da IA" lê o saldo a cada hora. Vale o menor entre os créditos da conta e o
+  que resta do teto da chave.
+- Abaixo de `AI_BALANCE_ALERT_USD` (US$ 2), os administradores recebem aviso no sino e na Visão geral.
+- Sem saldo ou com a chave recusada, novos envios ficam pausados. Uma recusa durante uma correção pausa na hora.
+- Depois da compra, os envios voltam na próxima verificação, ou em Admin → Visão geral → Verificar agora.
