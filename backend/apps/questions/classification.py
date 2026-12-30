@@ -14,7 +14,9 @@ from .rich_text import plain_text
 
 BATCH_SIZE = 15
 STATEMENT_CHARS, OPTION_CHARS = 900, 120
-OUTPUT_TOKENS_PER_QUESTION = 14
+# Inclui o raciocínio, que os modelos gratuitos fazem antes de responder.
+OUTPUT_TOKENS_PER_QUESTION = 60
+MAX_OUTPUT_TOKENS = 8000
 API_URL = "https://openrouter.ai/api/v1"
 
 INSTRUCTIONS = (
@@ -119,7 +121,8 @@ def classify_batch(discipline):
     try:
         response = requests.post(f"{API_URL}/chat/completions", timeout=settings.OPENROUTER_TIMEOUT,
             headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}", "Content-Type": "application/json"},
-            json={"model": settings.OPENROUTER_MODEL, "messages": _messages(topics, questions), "temperature": 0, "max_tokens": 1600,
+            json={"model": settings.OPENROUTER_MODEL, "messages": _messages(topics, questions), "temperature": 0,
+                  "max_tokens": MAX_OUTPUT_TOKENS, "reasoning": {"effort": "low"},
                   "provider": {"allow_fallbacks": True, **({"max_price": {"prompt": 0, "completion": 0}} if not settings.OPENROUTER_ALLOW_PAID else {})}})
         response.raise_for_status()
         payload = response.json()

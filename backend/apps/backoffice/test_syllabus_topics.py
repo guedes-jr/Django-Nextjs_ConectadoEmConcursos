@@ -139,6 +139,8 @@ class ClassificationTests(Base):
         sent = json.dumps(post.call_args.kwargs["json"], ensure_ascii=False)
         self.assertNotIn("<p>", sent)
         self.assertNotIn("conteudo", sent)
+        # Com limite curto, modelos que raciocinam devolvem a resposta vazia.
+        self.assertGreaterEqual(post.call_args.kwargs["json"]["max_tokens"], 8000)
         self.assertEqual(Question.objects.filter(topic="").count(), 4)
         listed = self.client.get(BASE + "topics/suggestions/", {"discipline": "Português"}).data
         self.assertEqual((listed["count"], listed["no_match"]), (2, 1))
@@ -159,7 +161,7 @@ class ClassificationTests(Base):
         self.assertEqual(self.first.topic, "Regência")
 
     def test_bad_answers_and_missing_configuration_save_nothing(self):
-        for answer in ("não sei", "[]", json.dumps({self.first.id: 99}), json.dumps({self.first.id: True})):
+        for answer in (None, "", "não sei", "[]", json.dumps({self.first.id: 99}), json.dumps({self.first.id: True})):
             self.assertEqual(self.run_batch(answer)[0].status_code, 503, answer)
         with override_settings(OPENROUTER_API_KEY=""):
             response, post = self.run_batch("{}")
