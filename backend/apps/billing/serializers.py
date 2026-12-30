@@ -51,7 +51,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     def get_activated_at(self, sub):
         if sub.gateway == sub.Gateway.LOCAL:
-            return sub.trial_used_at if sub.provider_status == "trialing" else sub.created_at
+            return (sub.trial_used_at or sub.updated_at) if sub.provider_status == "trialing" else sub.created_at
         paid_at = sub.events.filter(type="payment.succeeded").order_by("paid_at").values_list("paid_at", flat=True).first()
         return paid_at or (sub.created_at if sub.status == sub.Status.ACTIVE else None)
 

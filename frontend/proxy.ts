@@ -37,6 +37,7 @@ export const config = {
     "/simulations/:path*",
     "/notebooks/:path*",
     "/erros/:path*",
+    "/indicar/:path*",
     "/flashcards/:path*",
     "/notes/:path*",
     "/summaries/:path*",

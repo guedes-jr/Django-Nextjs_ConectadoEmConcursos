@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { AdminNoticeModal } from "@/components/notifications/AdminNoticeModal";
 import { PushSync } from "@/components/notifications/PushSync";
+import { InviteClaim } from "@/components/referrals/InviteClaim";
 import { GlobalTimer } from "@/components/studies/GlobalTimer";
 import "@excalidraw/excalidraw/index.css";
 
@@ -21,6 +22,7 @@ export default function ProtectedLayout({
       <BackToTop />
       <AdminNoticeModal />
       <PushSync />
+      <InviteClaim />
     </AuthLayout>
   );
 }

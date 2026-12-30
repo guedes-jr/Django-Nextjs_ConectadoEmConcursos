@@ -1,6 +1,7 @@
 from . import user_password_api
 from django.urls import path
 
+from apps.billing.referrals import program_settings
 from apps.notifications import admin_api
 
 from . import concurso_resources_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, syllabus_api, topics_api, views
@@ -14,6 +15,7 @@ urlpatterns = [
     path("routine-executions/<int:pk>/", routine_api.execution_detail, name="routine-execution-detail"),
     path("settings/payments/", payment_api.payment_configuration, name="payment-configuration"),
     path("settings/payments/test/", payment_api.payment_test, name="payment-test"),
+    path("settings/referrals/", program_settings, name="referral-settings"),
     path("settings/smtp/", smtp_api.smtp_configuration, name="smtp-configuration"),
     path("settings/smtp/test/", smtp_api.smtp_test, name="smtp-test"),
     path("content/editorial/concursos/<int:pk>/resources/", concurso_resources_api.resources, name="concurso-resources"),
