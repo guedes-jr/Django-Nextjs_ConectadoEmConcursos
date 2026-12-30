@@ -6,7 +6,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import ArticleView, Concurso, NewsArticle, Syllabus
+from .models import ArticleView, Concurso, ConcursoFollow, NewsArticle, Syllabus
 
 
 AREAS = [
@@ -275,8 +275,21 @@ def concurso_detail(request, pk):
     exams = Exam.objects.filter(concurso=item, is_published=True).select_related("concurso", "banca_catalog").annotate(
         question_count=Count("questions", filter=Q(questions__status=Question.Status.APPROVED), distinct=True),
         pending_question_count=Count("questions", filter=Q(questions__status=Question.Status.PENDING), distinct=True))
-    return Response({**concurso_repr(item), "description": item.description, "body": item.body,
+    following = request.user.is_authenticated and ConcursoFollow.objects.filter(user=request.user, concurso=item).exists()
+    return Response({**concurso_repr(item), "is_following": following, "description": item.description, "body": item.body,
                      "resources": public_resources(item), "exams": ExamSerializer(exams, many=True).data})
+
+
+@api_view(["PUT", "DELETE"])
+@permission_classes([IsAuthenticated])
+def concurso_follow(request, pk):
+    from django.shortcuts import get_object_or_404
+    if request.method == "DELETE":
+        ConcursoFollow.objects.filter(user=request.user, concurso_id=pk).delete()
+        return Response({"is_following": False})
+    item = get_object_or_404(Concurso, pk=pk, editorial_status=Concurso.EditorialStatus.PUBLISHED)
+    ConcursoFollow.objects.get_or_create(user=request.user, concurso=item)
+    return Response({"is_following": True})
 
 
 @api_view(["GET"])

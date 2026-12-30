@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Avisos no celular (Web Push), ativados pelo aluno em cada aparelho: revisões vencidas e prazo de inscrição dos concursos que ele acompanhar. Preferências e aviso de teste ficam no perfil.
+
 - Rotina diária "Buscar concursos e notícias" em Rotinas e monitoramento. Falha de uma fonte passa a aparecer como erro, notícias despublicadas não voltam ao ar e concursos do PCI deixam de gerar notícias só com o título.
 - Rotina diária "Arquivar notícias antigas": tira do ar, sem apagar, as notícias importadas com mais de 6 meses; artigos da equipe, fixados ou em destaque são mantidos.
 

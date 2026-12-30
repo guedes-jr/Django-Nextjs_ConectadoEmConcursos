@@ -13,6 +13,11 @@ signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
 
 with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     os.environ["E2E_TMP_DIR"] = temporary
+    import base64
+    from cryptography.hazmat.primitives.asymmetric import ec
+    # Disposable key: enables the push settings without contacting any push service.
+    os.environ["WEBPUSH_PRIVATE_KEY"] = base64.urlsafe_b64encode(
+        ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value.to_bytes(32, "big")).rstrip(b"=").decode()
     import django
     django.setup()
     from django.core.management import call_command

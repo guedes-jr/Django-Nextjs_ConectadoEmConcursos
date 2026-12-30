@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoutLink } from "@/components/notifications/LogoutLink";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -165,12 +166,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         >
           <ExternalLink className="h-4 w-4" /> Admin Django
         </a>
-        <a
+        <LogoutLink
           href={`${process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"}/accounts/logout/`}
           className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
         >
           <LogOut className="h-4 w-4" /> Sair
-        </a>
+        </LogoutLink>
       </div>
     </div>
   );

@@ -56,5 +56,9 @@ export async function listConcursos(filters: ConcursoFilters = {}) {
 }
 
 export type ConcursoResource = {has_file?:boolean;file_name?:string;file_size?:number;id:number;title:string;kind:string;kind_label:string;description:string;url:string;exam_id:number|null;exam_title:string|null};
-export type ConcursoDetail = Concurso & {description:string;body:string;resources:ConcursoResource[];exams:import("@/lib/exams").Exam[]};
+export type ConcursoDetail = Concurso & {is_following:boolean;description:string;body:string;resources:ConcursoResource[];exams:import("@/lib/exams").Exam[]};
 export async function getConcurso(id:number){return (await http.get<ConcursoDetail>(`/api/concursos/${id}/`)).data;}
+export async function followConcurso(id:number,follow:boolean){
+  const url=`/api/concursos/${id}/follow/`;
+  return (await (follow?http.put<{is_following:boolean}>(url):http.delete<{is_following:boolean}>(url))).data.is_following;
+}

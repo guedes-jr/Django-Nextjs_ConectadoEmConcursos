@@ -22,6 +22,7 @@ O catálogo inicial corresponde às operações já provisionadas no systemd:
 - Criar backup local do banco e mídia.
 - Buscar concursos e notícias (`sync_sources`), diariamente às 05:00 de America/Sao_Paulo.
 - Arquivar notícias antigas (`archive_old_news`), diariamente às 05:30 de America/Sao_Paulo.
+- Enviar avisos no celular (`send_push_reminders`), diariamente às 09:00 de America/Sao_Paulo.
 
 O painel adiciona horários para essas rotinas conhecidas. Não aceita comandos,
 SQL, scripts ou caminhos de arquivos. Outras rotinas precisam entrar no catálogo
@@ -65,7 +66,7 @@ O código não modifica os serviços do servidor ao salvar um horário no navega
 Os templates atualizados ficam em `deploy/systemd/`:
 
 - `conectado-concursos-publish.service` chama
-  `manage.py run_scheduled_routines --routine publish_notifications --routine publish_news --routine sync_sources --routine archive_old_news`.
+  `manage.py run_scheduled_routines --routine publish_notifications --routine publish_news --routine sync_sources --routine archive_old_news --routine send_push_reminders`.
 - `conectado-concursos-backup.service` chama
   `manage.py run_scheduled_routines --routine backup`.
 - Ambos os timers verificam a agenda a cada minuto. O horário do backup passou

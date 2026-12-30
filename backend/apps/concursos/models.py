@@ -177,3 +177,13 @@ class SyllabusItem(models.Model):
 
     class Meta:
         ordering = ["position", "id"]
+
+
+class ConcursoFollow(models.Model):
+    """Aluno que pediu para ser avisado do prazo de inscrição."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="followed_concursos")
+    concurso = models.ForeignKey(Concurso, on_delete=models.CASCADE, related_name="follows")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "concurso"], name="unique_concurso_follow")]

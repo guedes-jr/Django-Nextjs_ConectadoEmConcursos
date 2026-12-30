@@ -51,3 +51,24 @@ A ação Destinatários mostra estado, primeira exibição, confirmação, próx
 lembrete e quantidade de adiamentos. Há filtros por estado e nome/e-mail,
 paginação e atualização manual. Confirmações e adiamentos ficam vinculados ao
 usuário; os endpoints do aluno não permitem agir por outro destinatário.
+
+## Avisos no celular (Web Push)
+
+O aluno ativa os avisos em cada aparelho, no Perfil ou na página de um concurso. No
+iPhone, isso exige instalar o site na Tela de Início (iOS 16.4 ou superior). A rotina
+diária `send_push_reminders` envia:
+
+- **Revisões vencidas**, no máximo um lembrete por dia; após três sem nenhuma questão
+  respondida, um por semana.
+- **Prazo de inscrição** dos concursos que o aluno acompanha: nos três dias finais e
+  no último dia. Se o prazo for prorrogado, ele é avisado de novo.
+
+As categorias Estudos e Concursos podem ser desligadas no Perfil. Aparelhos que revogam a
+permissão são removidos no primeiro envio recusado.
+
+O recurso só aparece com `WEBPUSH_PRIVATE_KEY` definida. Gere uma vez por ambiente e
+guarde como segredo; trocar a chave obriga todos os alunos a ativar os avisos de novo:
+
+```bash
+cd backend && .venv/bin/python -c "import base64; from cryptography.hazmat.primitives.asymmetric import ec; print(base64.urlsafe_b64encode(ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value.to_bytes(32, 'big')).rstrip(b'=').decode())"
+```

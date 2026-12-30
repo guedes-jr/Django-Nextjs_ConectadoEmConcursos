@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMe } from "@/lib/useMe";
 import { http } from "@/lib/http";
 import { getStatistics, Statistics } from "@/lib/statistics";
+import { PushSettings } from "@/components/notifications/PushSettings";
 import { Switch } from "@/components/ui/switch";
 import { AVATAR_PRESETS, AvatarPreset, isAvatarPreset, type AvatarPresetId } from "@/components/profile/AvatarPreset";
 
@@ -794,6 +795,8 @@ target_role: typed.target_role ?? "",
                 </div>
               </div>
             </Card>
+
+            <PushSettings />
 
             <div className="flex items-center justify-end gap-4">
               <button

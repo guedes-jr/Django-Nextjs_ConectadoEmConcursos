@@ -49,6 +49,26 @@ self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
 });
 
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data?.json() ?? {}; } catch { /* Um aviso ilegível ainda precisa aparecer. */ }
+  event.waitUntil(self.registration.showNotification(data.title || "Conectado em Concursos", {
+    body: data.body || "", tag: data.tag, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", lang: "pt-BR",
+    data: {url: data.url},
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/dashboard", self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    // Não troca a página de uma aba aberta: o aluno pode ter algo não salvo nela.
+    const open = (await self.clients.matchAll({type: "window", includeUncontrolled: true})).find(client => client.url === url.href);
+    return open ? open.focus() : self.clients.openWindow(url.href);
+  })());
+});
+
 let pendingWrites = Promise.resolve();
 function store(request, response) {
   pendingWrites = pendingWrites.then(async () => {

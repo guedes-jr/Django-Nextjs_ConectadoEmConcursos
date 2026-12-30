@@ -118,3 +118,16 @@ class NotificationPreference(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.category} {'on' if self.enabled else 'off'}"
+
+
+class PushSubscription(models.Model):
+    """Um aparelho (navegador) em que o aluno ativou os avisos."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions")
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
