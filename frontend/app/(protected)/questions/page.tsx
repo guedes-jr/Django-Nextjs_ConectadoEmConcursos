@@ -33,6 +33,7 @@ import {
 
 
 const COMMENT_MAX_CHARS = 2000;
+const PROGRESS_LABELS = { unanswered: "Não respondidas", incorrect: "Errei", correct: "Acertei", review: "Para revisão" };
 
 type OpenPanel = "note" | "comments" | "report" | null;
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
@@ -326,6 +327,11 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
   }
 
   const topicOptions = topicsFor(topics, discipline);
+  // Filters are remembered per browser, so the total must say what it is counting.
+  const activeFilters = [
+    search && `“${search}”`, discipline, topic, banca, year,
+    progress !== "all" && PROGRESS_LABELS[progress], favoritesOnly && "Favoritas",
+  ].filter(Boolean);
 
   function resetToFirstPage() {
     setPage(1);
@@ -497,7 +503,13 @@ function QuestionsSession({ baseKey, examId }: { baseKey: string; examId?: numbe
           <div role="status" className={error && !loading
             ? "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
             : "rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200"}>
-            {loading ? "Buscando questões..." : error ? "Não foi possível carregar o total" : `${total} ${total === 1 ? "questão encontrada" : "questões encontradas"}`}
+            <p>{loading ? "Buscando questões..." : error ? "Não foi possível carregar o total" : `${total} ${total === 1 ? "questão encontrada" : "questões encontradas"}`}</p>
+            {!loading && !error && activeFilters.length > 0 && (
+              <p className="mt-1 max-w-xs text-xs font-normal">
+                {restoredSession ? "Filtros salvos neste navegador" : "Filtros aplicados"}: {activeFilters.join(", ")}.{" "}
+                <button type="button" onClick={clearFilters} className="font-semibold underline underline-offset-2">Ver todas</button>
+              </p>
+            )}
           </div>
         </header>
 
