@@ -1,111 +1,32 @@
-Perfeito — agora está **100% OK**. ✅
-Esses `UserWarning` que sobraram vêm **do dj-rest-auth**, não do seu projeto. Eles **não quebram nada** e dá pra ignorar por enquanto.
+# Login com Google
 
-Vamos seguir para o próximo passo: **subir o backend e preparar o Google OAuth**.
+O botão "Continue com sua conta Google" só aparece quando o servidor tem as credenciais.
+Sem elas, `/accounts/google/login/` volta ao login com um aviso.
 
----
+## 1. Criar as credenciais no Google Cloud
 
-## 1) Migrar banco e criar admin
+1. Em [console.cloud.google.com](https://console.cloud.google.com/), crie ou escolha um projeto.
+2. Na tela de consentimento OAuth, escolha público **Externo**, preencha nome, e-mail de suporte e
+   domínio, e **publique** o aplicativo. Em modo de teste, só entram os usuários de teste cadastrados.
+3. Em **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**, informe o URI
+   de redirecionamento autorizado, exatamente assim, com a barra final:
+   - Produção: `https://conectadoemconcursos.com/accounts/google/login/callback/`
+   - Local: `http://localhost:8000/accounts/google/login/callback/`
 
-No `backend/`:
+## 2. Configurar o servidor
 
-```bash
-python3 manage.py migrate
-python3 manage.py createsuperuser
+Em `/srv/conectado/config/backend.env` (ou `.env` local), sem versionar:
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
 ```
 
----
+Depois reinicie o Django. Use as variáveis **ou** uma "Social application" no Django Admin, nunca as
+duas: com duas configurações, a biblioteca não sabe qual usar.
 
-## 2) Rodar o servidor
+## Comportamento
 
-```bash
-python3 manage.py runserver
-```
-
-Teste rápido:
-
-* `http://localhost:8000/api/health/` → deve retornar `{"status":"ok"}`
-
----
-
-## 3) Configurar o Google OAuth no Google Cloud
-
-No **Google Cloud Console**:
-
-1. APIs & Services → **Credentials**
-2. Create Credentials → **OAuth client ID**
-3. Application type: **Web application**
-4. Preencha:
-
-### Authorized JavaScript origins
-
-* `http://localhost:8000`
-* `http://localhost:3000`
-
-### Authorized redirect URIs
-
-* `http://localhost:8000/api/auth/google/callback/`
-
-Depois copie:
-
-* **Client ID**
-* **Client Secret**
-
----
-
-## 4) Cadastrar o Google no Django Admin (allauth)
-
-Acesse:
-
-* `http://localhost:8000/admin`
-
-### 4.1) Sites
-
-1. Vá em **Sites**
-2. Abra o site `example.com`
-3. Troque para:
-
-   * Domain: `localhost:8000`
-   * Display name: `localhost:8000`
-4. Save
-
-### 4.2) Social Applications
-
-1. Vá em **Social applications**
-2. Add
-
-   * Provider: **Google**
-   * Name: `Google`
-   * Client id: (cole)
-   * Secret key: (cole)
-3. Em **Sites**, adicione `localhost:8000`
-4. Save
-
----
-
-## 5) Testar endpoints de auth
-
-Com o servidor rodando, teste no navegador:
-
-* `http://localhost:8000/api/auth/google/`
-
-Isso deve iniciar o fluxo do Google.
-
----
-
-## 6) Para o Next (botão de login)
-
-No Next, o botão pode simplesmente mandar o usuário para:
-
-```ts
-window.location.href = "http://localhost:8000/api/auth/google/";
-```
-
----
-
-### Antes de eu avançar para o Next e proteção de rotas:
-
-Me confirma 2 coisas (resposta curta):
-
-1. Você está rodando **Django em `http://localhost:8000`** e **Next em `http://localhost:3000`**?
-2. O endpoint `http://localhost:8000/api/auth/google/` abre a tela do Google ou dá algum erro?
+- E-mail novo: a conta é criada automaticamente.
+- E-mail já cadastrado: o Google é ligado à conta existente, que mantém a senha.
+- Conta bloqueada ou e-mail não confirmado pelo Google: o acesso é recusado.

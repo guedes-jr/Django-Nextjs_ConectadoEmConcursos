@@ -82,6 +82,13 @@ function UserIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+const REDIRECT_ERRORS: Record<string, string> = {
+  google: "Não foi possível entrar com o Google. Tente novamente ou use e-mail e senha.",
+  google_cancelled: "A entrada com o Google foi cancelada.",
+  google_unavailable: "O login com Google está indisponível no momento. Entre com e-mail e senha.",
+  blocked: "Esta conta está bloqueada. Entre em contato com o suporte para mais informações.",
+};
+
 type ApiError = Record<string, string[] | string>;
 
 function normalizeErrors(data: any): {
@@ -135,9 +142,17 @@ export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [nextPath, setNextPath] = useState("/dashboard");
 
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
   useEffect(() => {
-    const next = new URLSearchParams(window.location.search).get("next");
-    setNextPath(safeNextPath(next));
+    const params = new URLSearchParams(window.location.search);
+    setNextPath(safeNextPath(params.get("next")));
+    setError(REDIRECT_ERRORS[params.get("error") ?? ""] ?? null);
+    let active = true;
+    http.get<{ google: boolean }>("/api/auth/providers/")
+      .then(({ data }) => { if (active) setGoogleEnabled(data.google === true); })
+      .catch(() => { /* Sem resposta, o login por e-mail continua disponível. */ });
+    return () => { active = false; };
   }, []);
 
   const panelRefs = useRef<(HTMLElement | null)[]>([]);
@@ -262,7 +277,8 @@ export default function LoginPage() {
   const inputField =
     "h-full w-full bg-transparent! p-0! border-0! rounded-none! shadow-none! text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500";
 
-  const googleButton = (
+  const googleSection = (divider: string) => googleEnabled ? (
+    <>
     <button
       onClick={loginGoogle}
       className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -271,7 +287,14 @@ export default function LoginPage() {
       <span className="text-lg font-bold text-[#4285F4]">G</span>
       Continue com sua conta Google
     </button>
-  );
+    <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">Ao continuar com o Google, você aceita os <a href="/termos-de-uso" className="underline">Termos de Uso</a> e a <a href="/privacidade" className="underline">Política de Privacidade</a>.</p>
+    <div className="my-6 flex items-center gap-3">
+      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{divider}</span>
+      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+    </div>
+    </>
+  ) : <div className="mt-6" />;
 
   return (
     <main
@@ -325,12 +348,7 @@ export default function LoginPage() {
                   inert={mode === "register" || mode === "forgot"}
                   className="w-full shrink-0"
                 >
-                  {googleButton}
-                  <div className="my-6 flex items-center gap-3">
-                    <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">ou</span>
-                    <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                  </div>
+                  {googleSection("ou")}
                   {error && (
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300">
                       {error}
@@ -414,12 +432,7 @@ export default function LoginPage() {
                   inert={mode === "login" || mode === "forgot"}
                   className="w-full shrink-0"
                 >
-                  {googleButton}
-                  <div className="my-6 flex items-center gap-3">
-                    <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">ou cadastre-se com e-mail</span>
-                    <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                  </div>
+                  {googleSection("ou cadastre-se com e-mail")}
 
                   {globalErrors.length > 0 && (
                     <div className="mb-4 rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/40 p-4">

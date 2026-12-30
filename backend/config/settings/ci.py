@@ -24,6 +24,7 @@ OPENAI_API_KEY = ""
 OPENROUTER_API_KEY = ""
 GOOGLE_CLIENT_ID = ""
 GOOGLE_CLIENT_SECRET = ""
+SOCIALACCOUNT_PROVIDERS["google"].pop("APPS", None)
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 Q_CLUSTER = {"name": "isolated-tests", "sync": True, "orm": "default", "timeout": 60, "retry": 120}
 FRONTEND_URL = "http://127.0.0.1:3100"

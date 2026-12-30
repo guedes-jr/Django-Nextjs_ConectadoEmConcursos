@@ -199,7 +199,7 @@ REST_AUTH = {
 }
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
-LOGIN_REDIRECT_URL = f"{FRONTEND_URL}/portal"
+LOGIN_REDIRECT_URL = f"{FRONTEND_URL}/dashboard"
 LOGOUT_REDIRECT_URL = FRONTEND_URL
 
 SOCIALACCOUNT_LOGIN_ON_GET = True
@@ -225,6 +225,13 @@ SOCIALACCOUNT_PROVIDERS = {
         "AUTH_PARAMS": {"access_type": "online"},
     }
 }
+SOCIALACCOUNT_ADAPTER = "apps.core.adapters.CustomSocialAccountAdapter"
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
+    SOCIALACCOUNT_PROVIDERS["google"]["APPS"] = [
+        {"client_id": GOOGLE_CLIENT_ID, "secret": GOOGLE_CLIENT_SECRET, "key": ""}
+    ]
 
 # Fontes externas de concursos e notícias (sincronizadas via `sync_sources`).
 # Valores para CONCURSOS_SOURCES: pci, google-news, rss, community

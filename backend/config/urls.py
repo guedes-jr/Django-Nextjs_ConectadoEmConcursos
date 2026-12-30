@@ -5,6 +5,7 @@ from django.conf.urls.static import static
 from django.http import HttpResponseRedirect
 from urllib.parse import quote
 from apps.core.api import upload_avatar
+from apps.core.social import google_login, providers
 
 site_login = admin.site.login
 
@@ -23,9 +24,11 @@ admin.site.login = admin_login_via_portal
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("accounts/google/login/", google_login),  # Antes do allauth: trata a falta de credenciais.
     path("accounts/", include("allauth.urls")),
 
     # Authentication APIs
+    path("api/auth/providers/", providers),
     path("api/auth/", include("dj_rest_auth.urls")),
     path("api/auth/registration/", include("dj_rest_auth.registration.urls")),
 
