@@ -13,28 +13,45 @@ from rest_framework.exceptions import ValidationError
 from .checkout import lock_user, managed, pending_checkout
 from .efi_checkout import apply_prepaid
 from .models import BillingCheckout, Subscription
-from .stripe_gateway import BillingConflict, GatewayUnavailable
+from .configuration import asaas as asaas_config
+from .stripe_gateway import BillingConflict, ChargeRefused, GatewayUnavailable
 from .trials import on_trial
 
 
 def check_config():
-    token = settings.ASAAS_WEBHOOK_TOKEN
-    if (not settings.ASAAS_API_KEY or not re.fullmatch(r"\S{32,255}", token)
-            or token == settings.ASAAS_API_KEY or (settings.ASAAS_SANDBOX and not settings.DEBUG)
+    config = asaas_config()
+    token = config["webhook_token"]
+    if (not config["api_key"] or not re.fullmatch(r"\S{32,255}", token)
+            or token == config["api_key"] or (config["sandbox"] and not settings.DEBUG)
             or not settings.FRONTEND_URL.startswith("https://")):
         raise GatewayUnavailable("Verifique as credenciais Asaas, o ambiente e a URL HTTPS do frontend.")
 
 
 def api(method, path, **kwargs):
     check_config()
-    host = "api-sandbox" if settings.ASAAS_SANDBOX else "api"
+    return call(asaas_config(), method, path, **kwargs)
+
+
+def refusal(response, secret):
+    """Motivo informado pelo Asaas, sem a chave da conta."""
+    try:
+        detail = str(response.json()["errors"][0]["description"])[:240]
+    except (ValueError, KeyError, IndexError, TypeError):
+        detail = ""
+    return {"http_status": response.status_code, "message": detail.replace(secret, "[redigido]")}
+
+
+def call(config, method, path, **kwargs):
+    host = "api-sandbox" if config["sandbox"] else "api"
     try:
         response = requests.request(method, f"https://{host}.asaas.com/v3/{path}",
-            headers={"access_token": settings.ASAAS_API_KEY, "User-Agent": "ConectadoEmConcursos/1"},
+            headers={"access_token": config["api_key"], "User-Agent": "ConectadoEmConcursos/1"},
             timeout=(5, 20), allow_redirects=False, **kwargs)
         if path == "checkouts" and response.status_code in (400, 401, 403, 422):
             BillingCheckout.objects.filter(pk=kwargs["json"]["externalReference"], gateway="asaas",
                 status="creating", session_id="").update(status="expired")
+        if response.status_code in (400, 401, 403, 404, 422, 429):
+            raise ChargeRefused(refusal(response, config["api_key"]))
         if not 200 <= response.status_code < 300:
             raise GatewayUnavailable("O Asaas recusou a solicitação.")
         data = response.json() if response.content else {}
@@ -62,13 +79,13 @@ def select_plan(user, plan, cycle, minor, *, renewal=None):
         if renewal and (not active or sub.current_period_end != renewal or sub.cancel_at_period_end):
             return sub, None
         if attempt:
-            if (attempt.gateway, attempt.plan_id, attempt.cycle, attempt.sandbox) != ("asaas", plan.pk, cycle, settings.ASAAS_SANDBOX):
+            if (attempt.gateway, attempt.plan_id, attempt.cycle, attempt.sandbox) != ("asaas", plan.pk, cycle, asaas_config()["sandbox"]):
                 raise BillingConflict("Há outro checkout pendente.")
             if attempt.expires_at and attempt.expires_at <= now:
                 raise BillingConflict("Pagamento aguardando confirmação.")
             return sub, attempt
         attempt = BillingCheckout.objects.create(user=user, plan=plan, cycle=cycle, gateway="asaas",
-            sandbox=settings.ASAAS_SANDBOX, price_id="detached", amount_minor=minor,
+            sandbox=asaas_config()["sandbox"], price_id="detached", amount_minor=minor,
             renewal_for=sub.current_period_end if active else None, expires_at=now + timedelta(hours=24))
     base = settings.FRONTEND_URL + "/plans?checkout="
     result = api("POST", "checkouts", json={
@@ -108,7 +125,7 @@ def apply_payment(attempt, payment):
 
 
 def refresh(attempt):
-    if attempt.sandbox != settings.ASAAS_SANDBOX:
+    if attempt.sandbox != asaas_config()["sandbox"]:
         raise GatewayUnavailable()
     if attempt.session_id:
         result = api("GET", "payments", params={"checkoutSession": attempt.session_id})
@@ -124,7 +141,7 @@ def refresh(attempt):
 
 
 def expire(attempt):
-    if not attempt.session_id or attempt.sandbox != settings.ASAAS_SANDBOX:
+    if not attempt.session_id or attempt.sandbox != asaas_config()["sandbox"]:
         raise BillingConflict("Aguarde a confirmação do Asaas.")
     api("POST", f"checkouts/{attempt.session_id}/cancel")
     apply_prepaid(attempt, "canceled")
@@ -136,7 +153,7 @@ def notify(data):
         obj = data.get("checkout") or {}
         if not isinstance(obj, dict) or not obj.get("id"):
             raise ValidationError("Checkout inválido.")
-        attempts = BillingCheckout.objects.filter(gateway="asaas", sandbox=settings.ASAAS_SANDBOX)
+        attempts = BillingCheckout.objects.filter(gateway="asaas", sandbox=asaas_config()["sandbox"])
         attempt = attempts.filter(session_id=obj["id"]).first()
         if not attempt:
             try:
@@ -156,9 +173,13 @@ def notify(data):
         identifier = data["payment"].get("id")
         if not re.fullmatch(r"pay_[a-zA-Z0-9_-]+", str(identifier)):
             raise ValidationError("Pagamento inválido.")
+        if data["payment"].get("pixQrCodeId"):
+            from .pix import refresh_by_provider
+            if refresh_by_provider("asaas", str(data["payment"]["pixQrCodeId"])):
+                return
         payment = api("GET", "payments/" + identifier)
         if payment.get("checkoutSession"):
-            attempt = BillingCheckout.objects.filter(gateway="asaas", sandbox=settings.ASAAS_SANDBOX,
+            attempt = BillingCheckout.objects.filter(gateway="asaas", sandbox=asaas_config()["sandbox"],
                 session_id=payment["checkoutSession"]).first()
             if attempt:
                 apply_payment(attempt, payment)

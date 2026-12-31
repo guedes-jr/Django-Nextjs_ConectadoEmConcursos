@@ -200,6 +200,12 @@ class EfiBillingTests(TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertTrue(result.data["access_active"])
 
+    def test_subscription_still_opens_while_efi_is_down(self):
+        self.attempt(session_id="1234", status="processing")
+        with patch.object(gateway, "request", side_effect=gateway.GatewayUnavailable()):
+            result = self.client.get("/api/subscription/")
+        self.assertEqual((result.status_code, result.data["plan"]["slug"]), (200, "gratis"))
+
     def test_active_period_cannot_be_replaced_and_expiry_removes_access(self):
         attempt = self.attempt(session_id="1234", status="open")
         self.notify(attempt)

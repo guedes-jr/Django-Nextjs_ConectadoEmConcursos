@@ -61,6 +61,11 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
                       "organizacao": {"nota": 17, "comentario": "Boa divisão em parágrafos."}, "norma": {"nota": 10, "comentario": "Há desvios de concordância."}},
         "resumo": "Bom começo, com argumentos a desenvolver.", "pontos_fortes": ["Tema bem delimitado"],
         "melhorias": [{"trecho": "Os ônibus está lotado", "problema": "O verbo deve concordar com o sujeito no plural.", "sugestao": "Os ônibus estão lotados"}]}), "synthetic")
+    # Synthetic Asaas: the QR Code is created and the payment confirmed on the first check.
+    from apps.billing import asaas
+    asaas.call = lambda config, method, path, **kwargs: (
+        {"id": "synthetic-qr", "payload": "00020101021226830014BR.GOV.BCB.PIX2561qrcodespix.example.test/v2/41e0badf5204000053039865802BR6304E62B"} if method == "POST"
+        else {"data": [{"pixQrCodeId": "synthetic-qr", "status": "RECEIVED", "value": 1249.90}]})
     try:
         call_command("runserver", "127.0.0.1:8100", use_reloader=False, verbosity=0)
     finally:

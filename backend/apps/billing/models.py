@@ -162,6 +162,16 @@ class PaymentConfiguration(models.Model):
     client_id_encrypted = models.TextField(blank=True)
     client_secret_encrypted = models.TextField(blank=True)
     notification_url = models.URLField(max_length=600, blank=True)
+    # API Pix da Efí: certificado e chave privada em um único PEM.
+    efi_certificate_encrypted = models.TextField(blank=True)
+    efi_pix_key = models.CharField(max_length=77, blank=True)
+    # Em branco, Asaas e Stripe usam as variáveis de ambiente.
+    asaas_api_key_encrypted = models.TextField(blank=True)
+    asaas_webhook_token_encrypted = models.TextField(blank=True)
+    asaas_sandbox = models.BooleanField(default=False)
+    asaas_pix_key = models.CharField(max_length=77, blank=True)
+    stripe_secret_key_encrypted = models.TextField(blank=True)
+    stripe_webhook_secret_encrypted = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
 
@@ -196,3 +206,33 @@ class Referral(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         constraints = [models.CheckConstraint(condition=~models.Q(referrer=models.F("referred")), name="referral_not_self")]
+
+
+class PixCharge(models.Model):
+    """Pix avulso gerado pela equipe. Não libera plano nem entra nas vendas."""
+    class Status(models.TextChoices):
+        CREATING = "creating", "Gerando"
+        OPEN = "open", "Aguardando pagamento"
+        PAID = "paid", "Pago"
+        REFUNDED = "refunded", "Devolvido"
+        EXPIRED = "expired", "Vencido"
+        CANCELED = "canceled", "Cancelado"
+        FAILED = "failed", "Não gerado"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    gateway = models.CharField(max_length=20, choices=[("efi", "Efí"), ("asaas", "Asaas"), ("stripe", "Stripe")])
+    sandbox = models.BooleanField(default=False)
+    account = models.CharField(max_length=64)
+    amount_minor = models.PositiveIntegerField()
+    description = models.CharField(max_length=60)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.CREATING, db_index=True)
+    provider_id = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    code = models.TextField(blank=True, default="")
+    expires_at = models.DateTimeField()
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.billing import asaas, efi_checkout, stripe_gateway
-from apps.billing.models import BillingCheckout, PaymentEvent, Subscription
+from apps.billing.models import BillingCheckout, PaymentEvent, PixCharge, Subscription
 from apps.billing.webhooks import process_event
 
 
@@ -46,5 +46,12 @@ class Command(BaseCommand):
                 except Exception as exc:
                     failures += 1
                     self.stderr.write(f"{row.gateway} {row.pk}: {type(exc).__name__}")
+        from apps.billing import pix
+        for charge in PixCharge.objects.filter(status="open").iterator():
+            try:
+                pix.refresh(charge)
+            except Exception as exc:
+                failures += 1
+                self.stderr.write(f"pix {charge.gateway} {charge.pk}: {type(exc).__name__}")
         if failures:
             raise CommandError(f"{failures} consultas exigem revisão.")

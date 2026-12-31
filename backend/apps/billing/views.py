@@ -8,7 +8,7 @@ from .checkout import cancel_subscription, expire_checkout, select_plan
 from .efi_checkout import NotificationThrottle
 from .models import Plan, Subscription
 from .serializers import PlanSerializer, SubscribeSerializer, SubscriptionSerializer
-from .stripe_gateway import verify_event
+from .stripe_gateway import GatewayUnavailable, verify_event
 from .webhooks import process_event
 
 
@@ -17,10 +17,11 @@ from .webhooks import process_event
 @permission_classes([permissions.AllowAny])
 def asaas_webhook(request):
     from secrets import compare_digest
-    from django.conf import settings
     from .asaas import notify
-    token = settings.ASAAS_WEBHOOK_TOKEN
-    if len(token) < 32 or token == settings.ASAAS_API_KEY or not compare_digest(
+    from .configuration import asaas as asaas_config
+    config = asaas_config()
+    token = config["webhook_token"]
+    if len(token) < 32 or token == config["api_key"] or not compare_digest(
             token.encode(), request.headers.get("asaas-access-token", "").encode()):
         return Response(status=403)
     if len(request.body) > 262144:
@@ -45,7 +46,10 @@ def subscription(request):
         attempt = pending_checkout(request.user.pk)
         if attempt and attempt.gateway == "efi" and attempt.session_id:
             from .efi_checkout import refresh
-            refresh(attempt)
+            try:
+                refresh(attempt)
+            except (GatewayUnavailable, ValidationError):
+                pass  # A consulta é um extra: sem a Efí, o aluno ainda vê a assinatura salva.
         current = Subscription.objects.filter(user=request.user).select_related("plan").first()
         return Response(SubscriptionSerializer(current).data if current else None)
     serializer = SubscribeSerializer(data=request.data)

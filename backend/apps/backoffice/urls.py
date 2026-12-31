@@ -4,7 +4,7 @@ from django.urls import path
 from apps.billing.referrals import program_settings
 from apps.notifications import admin_api
 
-from . import ai_balance_api, concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, smtp_api, support_text_api, syllabus_api, topics_api, views
+from . import ai_balance_api, concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, pix_api, smtp_api, support_text_api, syllabus_api, topics_api, views
 
 app_name = "backoffice"
 
@@ -14,6 +14,11 @@ urlpatterns = [
     path("routine-executions/", routine_api.executions, name="routine-executions"),
     path("routine-executions/<int:pk>/", routine_api.execution_detail, name="routine-execution-detail"),
     path("settings/payments/", payment_api.payment_configuration, name="payment-configuration"),
+    path("settings/payments/providers/", pix_api.provider_list, name="payment-providers"),
+    *[path(f"settings/payments/providers/{gateway}/", pix_api.provider_detail, {"gateway": gateway}) for gateway in pix_api.NAMES],
+    *[path(f"settings/payments/providers/{gateway}/test/", pix_api.provider_test, {"gateway": gateway}) for gateway in pix_api.NAMES],
+    path("settings/payments/pix/", pix_api.pix_list, name="payment-pix"),
+    *[path(f"settings/payments/pix/<uuid:pk>/{action}/", pix_api.pix_action, {"action": action}) for action in ("refresh", "cancel")],
     path("settings/payments/test/", payment_api.payment_test, name="payment-test"),
     path("settings/referrals/", program_settings, name="referral-settings"),
     path("settings/smtp/", smtp_api.smtp_configuration, name="smtp-configuration"),

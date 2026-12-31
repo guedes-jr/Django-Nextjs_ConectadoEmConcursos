@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from apps.billing.configuration import current, notification_address
 from apps.billing.efi_checkout import CREATION_LIMIT
 from apps.billing.stripe_gateway import ChargeRefused
-from apps.billing.models import BillingCheckout, PaymentConfiguration, Subscription
+from apps.billing.models import BillingCheckout, PaymentConfiguration, PixCharge, Subscription
 from apps.billing import efi_gateway
 from apps.core.email_delivery import encrypt_password
 from .audit import log
@@ -55,7 +55,7 @@ def payment_configuration(request):
             pending = BillingCheckout.objects.filter(gateway="efi", status__in=["creating", "open", "processing"]).exclude(
                 status="creating", session_id="", created_at__lte=timezone.now() - CREATION_LIMIT).exists()
             active = Subscription.objects.filter(gateway="efi", status="active", current_period_end__gt=timezone.now()).exists()
-            if pending or active:
+            if pending or active or PixCharge.objects.filter(gateway="efi", status="open").exists():
                 raise serializers.ValidationError({"detail": "Não troque a conta/ambiente enquanto houver cobranças pendentes ou períodos Efí vigentes."})
             if not data.get("client_id") or not data.get("client_secret"):
                 raise serializers.ValidationError({"detail": "Ao trocar a conta ou ambiente, informe as duas credenciais correspondentes."})
