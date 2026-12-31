@@ -93,6 +93,7 @@ export type StudyAlerts = {
   plans: number;
   referrals: boolean;
   essays: boolean;
+  can_subscribe: boolean;
   plan_ending: { plan: string; days: number; ended: boolean; trial: boolean } | null;
 };
 

@@ -38,6 +38,9 @@ class Command(BaseCommand):
         pending = BillingCheckout.objects.filter(status__in=["creating", "open", "processing"])
         recurring = Subscription.objects.filter(gateway="stripe").exclude(provider_subscription_id="").exclude(
             provider_status__in=["canceled", "incomplete_expired"])
+        from apps.billing.changes import promote
+        for sub in Subscription.objects.filter(next_starts_at__lte=timezone.now(), status="active"):
+            promote(sub)
         failures = 0
         for rows, action in [(pending, reconcile), (recurring, lambda sub: stripe_subscription(sub.provider_subscription_id))]:
             for row in rows.iterator():

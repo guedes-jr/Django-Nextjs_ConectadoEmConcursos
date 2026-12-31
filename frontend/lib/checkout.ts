@@ -12,17 +12,20 @@ export type CheckoutState = {
   native: boolean;
   card: { account: string; environment: "production" | "sandbox" } | null;
   saved_card: { brand: Brand; last4: string } | null;
+  /** Valores em centavos; `detail` explica por que esta compra não é possível agora. */
+  quote: { kind: "new" | "renewal" | "upgrade"; full: number; credit: number; amount: number } | { detail: string } | null;
+  last_status: string | null;
   name: string; status: string | null; pending: Pending | null; subscription: Subscription | null;
 };
 export type Address = { street: string; number: string; neighborhood: string; zipcode: string; city: string; state: string };
 export type Customer = { name: string; cpf: string; phone: string; address?: Address };
 export type PayRequest = {
-  plan: string; cycle: BillingCycle; method: Method; customer?: Customer;
+  plan: string; cycle: BillingCycle; method: Method; amount?: number; customer?: Customer;
   payment_token?: string; tds_identifier?: string; brand?: Brand; last4?: string; save_card?: boolean; use_saved?: boolean;
 };
 
 const base = "/api/subscription/checkout/";
-export const getCheckout = async () => (await http.get<CheckoutState>(base)).data;
+export const getCheckout = async (plan?: string, cycle?: BillingCycle) => (await http.get<CheckoutState>(base, { params: { plan, cycle } })).data;
 export const pay = async (body: PayRequest) => (await http.post<{ status: string; pending: Pending | null; challenge?: Challenge | null }>(`${base}pay/`, body, { timeout: 60000 })).data;
 export const removeCard = () => http.delete(`${base}card/`);
 
@@ -54,6 +57,18 @@ export async function tokenize(account: Account, card: CardData, document: strin
   }).getPaymentToken();
   if (!result?.payment_token || !result.tds_identifier) throw new Error("token");
   return { payment_token: result.payment_token, tds_identifier: result.tds_identifier };
+}
+
+/** Só para guardar: não cobra nem consulta o banco. */
+export async function tokenizeForLater(account: Account, card: CardData, document: string, brand: Brand) {
+  const [month, year] = card.expiry.split("/");
+  const { efi } = await library(account);
+  const result = await efi.setCreditCardData({
+    brand, number: digits(card.number), cvv: card.cvv, expirationMonth: month, expirationYear: `20${year}`,
+    holderName: card.name.trim(), holderDocument: document, reuse: true,
+  }).getPaymentToken();
+  if (!result?.payment_token) throw new Error("token");
+  return result.payment_token;
 }
 
 export async function verifySavedCard(account: Account, amountMinor: number) {

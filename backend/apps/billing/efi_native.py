@@ -24,7 +24,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from apps.backoffice.audit import log
 from apps.core.email_delivery import decrypt_password, encrypt_password
-from . import efi_checkout, efi_gateway as gateway
+from . import changes, efi_checkout, efi_gateway as gateway
 from .checkout import lock_user, pending_checkout, price_minor
 from .configuration import current, efi_pix
 from .models import BillingCheckout, Plan, SavedCard, Subscription
@@ -90,6 +90,8 @@ class CustomerInput(serializers.Serializer):
 class PayInput(serializers.Serializer):
     plan = serializers.SlugField()
     cycle = serializers.ChoiceField(choices=Subscription.Cycle.choices)
+    # Valor em centavos que o aluno viu na tela.
+    amount = serializers.IntegerField(required=False)
     method = serializers.ChoiceField(choices=["pix", "boleto", "card"])
     customer = CustomerInput(required=False)
     payment_token = serializers.RegexField(r"^[A-Za-z0-9_-]{20,128}$", required=False)
@@ -234,6 +236,18 @@ def charge_card(attempt, url, customer, token, tds_identifier):
 
 # --- Rotas -------------------------------------------------------------------------
 
+def _quote(request, sub):
+    """Valor do plano pedido na tela, já com o desconto da troca."""
+    plan = Plan.objects.filter(slug=request.query_params.get("plan", ""), is_active=True, status=Plan.Status.PUBLISHED).first()
+    cycle = request.query_params.get("cycle")
+    if not plan or cycle not in Subscription.Cycle.values:
+        return None
+    try:
+        return changes.quote(sub, plan, cycle)
+    except BillingConflict as exc:
+        return {"detail": str(exc.detail)}
+
+
 @api_view(["GET"])
 @permission_classes([permissions.IsAuthenticated])
 def checkout(request):
@@ -246,11 +260,13 @@ def checkout(request):
             efi_checkout.refresh(attempt)
         except (GatewayUnavailable, BillingConflict, ValidationError):
             pass
-    sub = Subscription.objects.filter(user=request.user).select_related("plan").first()
+    sub = changes.subscription_of(request.user)
     card = usable_card(request.user, config) if native else None
     return Response({"native": native,
         "card": {"account": code, "environment": "sandbox" if config["sandbox"] else "production"} if native and code else None,
         "saved_card": {"brand": card.brand, "last4": card.last4} if card else None,
+        "quote": _quote(request, sub),
+        "last_status": BillingCheckout.objects.filter(user=request.user).order_by("-created_at").values_list("status", flat=True).first(),
         "name": request.user.get_full_name(), "status": attempt.status if attempt else None,
         "pending": pending_payload(attempt) if native else None,
         "subscription": SubscriptionSerializer(sub).data if sub else None})
@@ -267,9 +283,11 @@ def pay(request):
         raise GatewayUnavailable("Novas cobranças estão desativadas.")
     plan = get_object_or_404(Plan, slug=data["plan"], is_active=True, status=Plan.Status.PUBLISHED)
     cycle, method = data["cycle"], data["method"]
-    minor = price_minor(plan, cycle)
-    if not minor:
+    if not price_minor(plan, cycle):
         raise ValidationError("Este plano é gratuito.")
+    minor = changes.quote(changes.subscription_of(user), plan, cycle)["amount"]
+    if data.get("amount", minor) != minor:
+        raise BillingConflict("O valor mudou. Atualize a página e confira antes de pagar.")
     token, vault = data.get("payment_token"), None
     if method == "card":
         if not efi_pix()["payee_code"]:

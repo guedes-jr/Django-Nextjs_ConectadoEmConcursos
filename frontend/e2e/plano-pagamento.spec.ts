@@ -50,7 +50,20 @@ test.describe.serial("plan checkout", () => {
       }
     };
     await page.setViewportSize({ width: 390, height: 844 });
-    await login(page, "payer", "/plans");
+    await login(page, "payer", "/dashboard");
+    const subscribe = page.getByRole("banner").getByRole("link", { name: "Assinar agora" });
+    await expect(subscribe).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    if (process.env.OUT) for (const [width, theme] of [[390, "claro"], [390, "escuro"], [1280, "claro"], [1440, "escuro"]] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "escuro");
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${process.env.OUT}/topo-${width}-${theme}.png`, clip: { x: 0, y: 0, width, height: 90 } });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await subscribe.click();
+    await expect(page).toHaveURL(/\/plans$/);
+    await expect(page.getByRole("heading", { name: "Escolha um dos nossos planos" })).toBeVisible();
     await page.getByRole("button", { name: "Assinar", exact: true }).first().click();
     await expect(page).toHaveURL(/\/plans\/pagamento\?plano=padrao&ciclo=mensal/);
     await expect(page.getByRole("radio", { name: /Pix/ })).toBeChecked();
@@ -123,20 +136,108 @@ test.describe.serial("plan checkout", () => {
     await expect(page.getByRole("heading", { name: "Pagamento confirmado" })).toBeVisible();
     await expect(page.getByText(/Acesso até/)).toBeVisible();
     await shot("6-confirmado");
+    await page.getByRole("link", { name: "Começar a estudar" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("button", { name: "Abrir opções da conta" })).toBeVisible();
+    await expect(subscribe).toHaveCount(0);
 
     expect(external.some((url) => url.includes("tokenizer.sejaefi.com.br/card"))).toBeTruthy();
     for (const request of ours) expect(request.replace(/\s/g, "")).not.toMatch(/4111111111111111|"cvv"/);
 
+    // The same period cannot be bought twice; the page explains it before asking for any data.
     await page.goto("/plans/pagamento?plano=padrao&ciclo=mensal");
-    await expect(page.getByRole("radio", { name: /Visa final 1111/ })).toBeChecked();
-    await shot("7-salvo");
-    // One-click renewal: the bank check runs again and nothing is typed. The period is not ending yet, so it is refused.
+    await expect(page.getByRole("alert").filter({ hasText: "período pago ainda está vigente" })).toBeVisible();
+    await page.getByRole("link", { name: "Ver minha assinatura" }).click();
+
+    // Minha assinatura: status, history and card.
+    const current = page.getByRole("region", { name: "Plano atual" }), change = page.getByRole("region", { name: "Trocar de plano" });
+    const cardPanel = page.getByRole("region", { name: "Cartão de crédito" }), history = page.getByRole("region", { name: "Histórico de pagamentos" });
+    await expect(current.getByRole("heading", { name: "Padrão" })).toBeVisible();
+    await expect(current.getByText("Ativa", { exact: true })).toBeVisible();
+    await expect(history.getByRole("listitem")).toHaveCount(1);
+    await expect(history.getByText("Pago", { exact: true })).toBeVisible();
+    await expect(cardPanel.getByText("Visa final 1111")).toBeVisible();
+    await shot("7-assinatura");
+    await cardPanel.getByRole("button", { name: "Trocar cartão" }).click();
+    await page.getByLabel("Número do cartão").fill("5555555555554444");
+    await page.getByLabel("Nome impresso no cartão").fill("ANA SOUZA");
+    await page.getByLabel("Validade").fill("1235");
+    await page.getByLabel("CVV").fill("123");
+    await expect(page.getByTestId("cartao-3d")).toHaveAttribute("data-flipped", "true");
+    await page.getByLabel("Nome completo").fill("Ana Souza");
+    await page.getByLabel("CPF").fill("52998224725");
+    await page.getByLabel("Celular com DDD").fill("79999991234");
+    await shot("8-cadastro-cartao");
+    await page.getByRole("button", { name: "Salvar cartão" }).click();
+    await expect(page.getByText("Cartão salvo. Nada foi cobrado.")).toBeVisible();
+    await expect(cardPanel.getByText("Mastercard final 4444")).toBeVisible();
+
+    // Schedule a change, undo it, then upgrade now with the unused days as a discount.
+    await change.getByRole("radio", { name: /Avançado/ }).check();
+    await expect(change.getByText(/Trocar agora por R\$/)).toBeVisible();
+    await shot("9-troca");
+    await change.getByRole("button", { name: "Agendar troca" }).click();
+    await expect(current.getByText(/Próximo período/)).toBeVisible();
+    await current.getByRole("button", { name: "Desfazer troca" }).click();
+    await expect(current.getByText(/Próximo período/)).toHaveCount(0);
+    await page.goto("/plans");
+    await page.getByRole("button", { name: "Assinar", exact: true }).last().click();
+    await expect(page).toHaveURL(/\/assinatura\?plano=avancado/);
+    await change.getByRole("button", { name: "Trocar agora" }).click();
+    await expect(page.getByText("Desconto do que você não usou")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Mastercard final 4444/ })).toBeChecked();
     await next.click();
     await page.getByRole("button", { name: /Pagar R\$/ }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "período pago ainda está vigente" })).toBeVisible();
-    await page.getByRole("button", { name: "Voltar", exact: true }).click();
-    await page.getByRole("button", { name: "Remover" }).click();
+    await expect(page.getByRole("heading", { name: "Seu plano Avançado está ativo" })).toBeVisible();
+
+    // Give the upgrade up within 7 days: the previous plan returns and an admin approves the refund.
+    await page.goto("/assinatura");
+    await expect(history.getByText(/Desconto da troca/)).toBeVisible();
+    await current.getByRole("button", { name: "Cancelar assinatura" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: /Agora, com reembolso/ }).check();
+    if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/10-cancelar-escuro.png` });
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await dialog.getByLabel(/Por que você/).selectOption("price");
+    await dialog.getByLabel("Quer contar mais?").fill("Prefiro o plano menor");
+    await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
+    await expect(page.getByText(/Pedido de reembolso de R\$/)).toBeVisible();
+    await expect(current.getByRole("heading", { name: "Padrão" })).toBeVisible();
+    await expect(history.getByText("Reembolso em andamento")).toBeVisible();
+    await shot("11-reembolso");
+
+    // Cancel the remaining plan at the end of the period, change one's mind, cancel again.
+    for (const keep of [true, false]) {
+      await current.getByRole("button", { name: "Cancelar assinatura" }).click();
+      await dialog.getByRole("button", { name: "Continuar" }).click();
+      await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
+      await expect(current.getByText("Cancelada", { exact: true })).toBeVisible();
+      if (keep) await current.getByRole("button", { name: "Manter minha assinatura" }).click();
+      if (keep) await expect(current.getByText("Ativa", { exact: true })).toBeVisible();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await cardPanel.getByRole("button", { name: "Remover cartão" }).click();
+    await cardPanel.getByRole("button", { name: "Sim, remover" }).click();
     await expect(page.getByText("Cartão removido.")).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Visa final/ })).toHaveCount(0);
+    for (const request of ours) expect(request.replace(/\s/g, "")).not.toMatch(/4111111111111111|5555555555554444|"cvv"/);
+  });
+
+  test("an administrator refunds the card and the student sees it", async ({ browser, page }) => {
+    await login(page, "admin", "/admin/assinaturas");
+    const refunds = page.getByRole("region", { name: "Cancelamentos e reembolsos" });
+    await expect(refunds.getByText("Preço: Prefiro o plano menor")).toBeVisible();
+    if (process.env.OUT) await refunds.screenshot({ path: `${process.env.OUT}/12-admin.png` });
+    await refunds.getByRole("button", { name: "Estornar no cartão" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+    await expect(refunds.getByText("Estorno enviado à Efí.", { exact: false })).toBeVisible();
+    await refunds.getByRole("button", { name: "Já devolvi pela Efí" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+    await expect(refunds.getByRole("button", { name: "Já devolvi pela Efí" })).toHaveCount(0);
+
+    const context = await browser.newContext(), student = await context.newPage();
+    await login(student, "payer", "/assinatura");
+    await expect(student.getByRole("region", { name: "Histórico de pagamentos" }).getByText("Reembolsado", { exact: true })).toBeVisible();
+    await expect(student.getByRole("region", { name: "Plano atual" }).getByRole("heading", { name: "Padrão" })).toBeVisible();
+    await context.close();
   });
 });

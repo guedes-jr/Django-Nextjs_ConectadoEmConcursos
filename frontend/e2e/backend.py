@@ -71,6 +71,9 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     charges = {}
 
     def efi(method, path, *, data=None, attempt=None):
+        if path.endswith("/refund"):
+            charges[path.split("/")[2]]["status"] = "refunded"
+            return "Reembolso em processamento"
         if method == "POST":
             number = 5000 + len(charges)
             charge = {"charge_id": number, "total": data["items"][0]["value"], "status": "waiting", "looks": 0}

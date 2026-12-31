@@ -16,6 +16,7 @@ import { Notice, LoadingState, EmptyState } from "@/components/admin/Notice";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FloatingNotice } from "@/components/admin/FloatingNotice";
 import { StatCard } from "@/components/admin/StatCard";
+import { Refunds } from "@/components/admin/Refunds";
 import { FilterBar, ListToolbar, ListPagination } from "@/components/admin/ListControls";
 
 type Filters = { search: string; status: string; plan: string; cycle: string; expiry: string; ordering: string; page: number; page_size: number };
@@ -118,6 +119,7 @@ export default function AdminSubscriptionsPage() {
       <button type="button" aria-label="Filtrar vencimentos em 30 dias" aria-pressed={filters.expiry === "30"} className="rounded-xl text-left aria-pressed:ring-2 aria-pressed:ring-indigo-500 focus-visible:outline-2 focus-visible:outline-indigo-500" onClick={() => setFilters(current => ({...current, expiry: current.expiry === "30" ? "" : "30", status: "", page: 1}))}><StatCard title="Vencem em 30 dias" value={summary?.expiring_30_days ?? "—"} hint="Somente assinaturas vigentes" icon={<Clock3 className="h-4 w-4" />} accent="sky" /></button>
       {summary?.mrr_estimated != null && <StatCard title="MRR estimado" value={new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"}).format(Number(summary.mrr_estimated))} hint="BRL; preço contratado quando disponível" icon={<CircleDollarSign className="h-4 w-4" />} accent="violet" />}
     </div></section>
+    <Refunds />
     <FilterBar active={hasFilters} onClear={clear}>
       <div className="min-w-0 space-y-2 xl:min-w-64 xl:flex-1"><Label htmlFor="subscription-search">Buscar assinaturas</Label><div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="subscription-search" value={filters.search} onChange={event => change("search", event.target.value)} placeholder="Nome, usuário ou e-mail" className="pl-9" /></div></div>
       <FilterSelect id="subscription-status" label="Status" value={filters.status} options={statuses} onChange={value => change("status", value)} />

@@ -71,6 +71,13 @@ class Subscription(models.Model):
     cancel_at_period_end = models.BooleanField(default=False)
     # Permanece após o fim do teste e após uma compra: cada aluno testa uma vez.
     trial_used_at = models.DateTimeField(null=True, blank=True)
+    # Início e valor do período pago: base do desconto ao subir de plano.
+    period_start = models.DateTimeField(null=True, blank=True)
+    period_value_minor = models.PositiveBigIntegerField(null=True, blank=True)
+    # Troca para o próximo período. `next_starts_at` só existe quando ele já foi pago.
+    next_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    next_cycle = models.CharField(max_length=10, blank=True, default="", choices=Cycle.choices)
+    next_starts_at = models.DateTimeField(null=True, blank=True)
 
 
 class PaymentEvent(models.Model):
@@ -132,6 +139,10 @@ class BillingCheckout(models.Model):
     checkout_url = models.URLField(max_length=2048, blank=True, default="")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.CREATING)
     renewal_for = models.DateTimeField(null=True, blank=True)
+    kind = models.CharField(max_length=8, default="new", choices=[("new", "Compra"), ("renewal", "Renovação"), ("upgrade", "Troca imediata")])
+    credit_minor = models.PositiveBigIntegerField(default=0)
+    # Assinatura antes desta compra, para desfazer um reembolso.
+    previous = models.JSONField(default=dict, blank=True)
     # Pagamento na própria página: forma escolhida e o que o aluno precisa para pagar (código Pix, boleto).
     method = models.CharField(max_length=8, blank=True, default="", choices=[("pix", "Pix"), ("boleto", "Boleto"), ("card", "Cartão")])
     details = models.JSONField(default=dict, blank=True)
@@ -179,6 +190,33 @@ class PaymentConfiguration(models.Model):
     stripe_webhook_secret_encrypted = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+
+class Cancellation(models.Model):
+    """Pedido de cancelamento do aluno. Com `checkout`, é uma desistência com reembolso."""
+    class Reason(models.TextChoices):
+        PRICE = "price", "Preço"
+        UNUSED = "unused", "Não estou usando"
+        CONTENT = "content", "Falta conteúdo para o meu concurso"
+        PROBLEMS = "problems", "Tive problemas no site"
+        PASSED = "passed", "Já fiz a prova ou fui aprovado"
+        OTHER = "other", "Outro motivo"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cancellations")
+    plan_name = models.CharField(max_length=80)
+    reason = models.CharField(max_length=12, blank=True, default="", choices=Reason.choices)
+    comment = models.CharField(max_length=500, blank=True, default="")
+    checkout = models.ForeignKey(BillingCheckout, null=True, blank=True, on_delete=models.CASCADE, related_name="cancellations")
+    amount_minor = models.PositiveBigIntegerField(null=True, blank=True)
+    refund_status = models.CharField(max_length=8, blank=True, default="", choices=[
+        ("pending", "Aguardando aprovação"), ("sent", "Enviado à Efí"), ("done", "Devolvido")])
+    undone_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["checkout"], condition=models.Q(checkout__isnull=False), name="one_refund_per_checkout")]
 
 
 class SavedCard(models.Model):

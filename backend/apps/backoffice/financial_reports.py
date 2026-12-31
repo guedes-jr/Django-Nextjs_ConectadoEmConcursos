@@ -85,7 +85,7 @@ def financial_report(since, until, *, now=None):
         "mrr": money(mrr_minor), "arr": money(mrr_minor * 12),
         "active_subscriptions": active.count(),
         "recurring_subscriptions": recurring_count,
-        "scheduled_cancellations": active.filter(gateway="stripe", cancel_at_period_end=True).count(),
+        "scheduled_cancellations": active.filter(cancel_at_period_end=True).count(),
         "past_due_subscriptions": Subscription.objects.filter(gateway="stripe", provider_status__in=["past_due", "unpaid"]).count(),
         "pending_subscriptions": Subscription.objects.filter(status="pending_payment").count(),
         "pending_checkouts": BillingCheckout.objects.filter(status__in=["creating", "open", "processing"]).count(),

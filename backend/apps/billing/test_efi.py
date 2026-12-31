@@ -159,8 +159,6 @@ class EfiBillingTests(TestCase):
         end = timezone.now() + timedelta(days=4)
         Subscription.objects.filter(user=self.user).update(current_period_end=end)
         self.assertTrue(self.client.get("/api/subscription/").data["can_renew"])
-        other = self.client.post("/api/subscription/", {"plan": "avancado", "cycle": "mensal"}, format="json")
-        self.assertEqual(other.status_code, 409)
         with patch.object(gateway, "request", side_effect=lambda *a, attempt, **k: self.charge(attempt, "link", charge_id=99, payment_url="https://pagamento.efipay.com.br/x")):
             self.assertEqual(self.choose().status_code, 202)
         renewal = BillingCheckout.objects.get(session_id="99")
@@ -184,6 +182,16 @@ class EfiBillingTests(TestCase):
             self.assertEqual((ending()["plan"], ending()["days"], ending()["ended"]), ("Padrão", days, ended))
         Subscription.objects.filter(user=self.user).update(current_period_end=timezone.now() - timedelta(days=30))
         self.assertIsNone(ending())
+
+    def test_subscribe_button_only_for_free_students_while_sales_are_open(self):
+        shown = lambda: self.client.get("/api/study-alerts/").data["can_subscribe"]
+        self.assertTrue(shown())
+        with patch("apps.billing.configuration.current", return_value={"enabled": False}):
+            self.assertFalse(shown())
+        self.notify(self.attempt(session_id="1234", status="open"))
+        self.assertFalse(shown())
+        Subscription.objects.filter(user=self.user).update(current_period_end=timezone.now() - timedelta(days=1))
+        self.assertTrue(shown())
 
     def test_refund_revokes_only_matching_access_and_cannot_be_replayed(self):
         attempt = self.attempt(session_id="1234", status="open")

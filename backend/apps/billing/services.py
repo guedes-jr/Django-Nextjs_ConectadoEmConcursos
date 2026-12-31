@@ -25,6 +25,9 @@ def paid_or_granted_plan(user):
     ).select_related("plan").first()
     if not subscription:
         return None
+    if subscription.next_starts_at:
+        from .changes import promote
+        subscription = promote(subscription)
     if subscription.current_period_end and subscription.current_period_end <= timezone.now():
         return None
     if subscription.gateway != "local" and not subscription.current_period_end:
@@ -32,11 +35,18 @@ def paid_or_granted_plan(user):
     return subscription.plan
 
 
+def can_subscribe(user):
+    """Está no gratuito e há compra aberta: mostra "Assinar agora" no topo."""
+    from .configuration import current
+    plan = paid_or_granted_plan(user)
+    return bool((plan is None or plan.slug == "gratis") and current()["enabled"])
+
+
 def plan_ending(user):
     """Fim do período comprado ou do teste: de 5 dias antes até 7 depois. Nada disso renova sozinho."""
     from .trials import TRIALING
     sub = Subscription.objects.filter(user=user, status=Subscription.Status.ACTIVE, current_period_end__isnull=False).select_related("plan").first()
-    if not sub or not (sub.gateway in ("efi", "asaas") or sub.provider_status == TRIALING):
+    if not sub or sub.cancel_at_period_end or sub.next_starts_at or not (sub.gateway in ("efi", "asaas") or sub.provider_status == TRIALING):
         return None
     ended = sub.current_period_end <= timezone.now()
     days = (timezone.localdate(sub.current_period_end) - timezone.localdate()).days

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import { Accent, BillingCycle, Plan } from "@/types/plans";
 import { FAQS } from "@/lib/mocks/faqs";
 import { getCheckout } from "@/lib/checkout";
-import { cancelSubscription, expireCheckout, getSubscription, listPlans, selectPlan, startTrial, Subscription } from "@/lib/plans";
+import { expireCheckout, getSubscription, listPlans, selectPlan, startTrial, Subscription } from "@/lib/plans";
 import BillingToggle from "@/components/plans/BillingToggle";
 import PlanCard from "@/components/plans/PlanCard";
 import FAQ from "@/components/plans/FAQ";
@@ -50,6 +51,11 @@ export default function PlansPage() {
   }, []);
 
   async function choose(plan: Pick<Plan, "key">, selectedCycle = cycle) {
+    // Com um período pago, a troca tem preço e data próprios: Minha assinatura mostra os dois.
+    if (subscription?.gateway === "efi" && subscription.access_active && !subscription.on_trial && !(subscription.can_renew && subscription.plan.slug === plan.key && subscription.cycle === selectedCycle)) {
+      router.push(`/assinatura?plano=${plan.key}&ciclo=${selectedCycle}`);
+      return;
+    }
     setLoadingPlan(plan.key);
     setMessage(null);
     try {
@@ -82,6 +88,7 @@ export default function PlansPage() {
     try {
       const current = await startTrial(plan.key);
       setSubscription(current);
+      window.dispatchEvent(new Event("assinatura-atualizada"));
       setMessage(`Teste do plano ${plan.title} ativado até ${new Date(current.current_period_end!).toLocaleDateString("pt-BR")}. Nada será cobrado: ao terminar, você volta ao plano grátis.`);
     } catch (error) {
       setMessage(errorMessage(error));
@@ -95,17 +102,12 @@ export default function PlansPage() {
   const canTry = (plan: Plan) => plan.trialDays > 0 && plan.price.mensal > 0 && (subscription?.trial_available ?? true);
   const trialEnded = Boolean(subscription && subscription.provider_status === "trialing" && !subscription.on_trial);
 
-  async function manage(action: "refresh" | "cancel" | "expire") {
+  async function manage(action: "refresh" | "expire") {
     setRefreshing(true);
     try {
-      if (action === "cancel") {
-        setSubscription(await cancelSubscription());
-        setMessage("Renovação cancelada. Seu acesso continua até o fim do período pago.");
-      } else {
-        if (action === "expire") await expireCheckout();
-        setSubscription(await getSubscription());
-        setMessage(action === "expire" ? "Checkout pendente encerrado." : "Status da assinatura atualizado.");
-      }
+      if (action === "expire") await expireCheckout();
+      setSubscription(await getSubscription());
+      setMessage(action === "expire" ? "Checkout pendente encerrado." : "Status da assinatura atualizado.");
     } catch (error) {
       setMessage(errorMessage(error));
     } finally {
@@ -143,18 +145,16 @@ export default function PlansPage() {
           <p className="font-semibold">Plano e assinatura</p>
           {subscription ? <dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Plano ativo</dt><dd className="mt-1 font-semibold">{trialEnded ? "Grátis" : subscription.plan.name}</dd></div><div><dt className="text-xs text-slate-500">Ativado em</dt><dd className="mt-1 font-semibold">{subscription.activated_at ? new Date(subscription.activated_at).toLocaleDateString("pt-BR") : "Aguardando ativação"}</dd></div><div><dt className="text-xs text-slate-500">Status</dt><dd className="mt-1 font-semibold">{subscription.on_trial ? "Em teste grátis" : trialEnded ? "Teste encerrado" : subscription.cancel_at_period_end ? "Encerramento agendado" : statusLabel[subscription.status]}</dd></div></dl> : <p className="mt-2 text-slate-600 dark:text-slate-300">Você ainda não possui uma assinatura contratada.</p>}
           {subscription?.current_period_end && <p className="mt-3 text-slate-600 dark:text-slate-300">{subscription.provider_status === "trialing" ? "Teste grátis" : "Período atual"} até {new Date(subscription.current_period_end).toLocaleDateString("pt-BR")}.</p>}
-          {subscription?.cancel_at_period_end && <p className="mt-2 text-slate-600 dark:text-slate-300">A renovação automática foi cancelada.</p>}
+          {subscription?.cancel_at_period_end && <p className="mt-2 text-slate-600 dark:text-slate-300">Cancelamento agendado para o fim do período.</p>}
           {subscription?.gateway === "asaas" && <p className="mt-2">Renovação por Pix ou cartão de crédito, sem débito automático.</p>}
           {subscription?.asaas_pending && <button type="button" disabled={busy} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => void choose({key: subscription.plan.slug as Plan["key"]}, subscription.cycle)}>Pagar renovação pelo Asaas</button>}
           {subscription?.gateway === "efi" && <p className="mt-2">Pagamento por Pix, boleto ou cartão. Sem renovação automática: ao terminar o período, faça uma nova compra.</p>}
           {subscription?.can_renew && <button type="button" disabled={busy} className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 font-semibold !text-white disabled:opacity-50" onClick={() => void choose({ key: subscription.plan.slug as Plan["key"] }, subscription.cycle)}>Renovar agora e somar ao período atual</button>}
           {subscription?.provider_status === "past_due" && <p className="mt-2">A renovação está com pagamento pendente.</p>}
-          <div className="mt-4 flex flex-wrap gap-4">
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <Link href="/assinatura" className="font-semibold text-blue-700 underline dark:text-blue-300">Gerenciar assinatura</Link>
             <button type="button" disabled={busy} className="underline disabled:opacity-50" onClick={() => void manage("refresh")}>Atualizar status</button>
             <button type="button" disabled={busy} className="underline disabled:opacity-50" onClick={() => void manage("expire")}>Encerrar checkout pendente</button>
-            {subscription?.gateway === "stripe" && !subscription.cancel_at_period_end && !["canceled", "incomplete_expired"].includes(subscription.provider_status) && (
-              <details className="w-full pt-2 text-xs text-slate-500"><summary className="cursor-pointer hover:text-slate-700 dark:hover:text-slate-300">Precisa encerrar a renovação automática?</summary><button type="button" disabled={busy} className="mt-2 underline disabled:opacity-50" onClick={() => void manage("cancel")}>Cancelar renovação automática</button></details>
-            )}
           </div>
         </section>
 

@@ -4,9 +4,10 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .checkout import cancel_subscription, expire_checkout, select_plan
+from .changes import subscription_of
+from .checkout import expire_checkout, select_plan
 from .efi_checkout import NotificationThrottle
-from .models import Plan, Subscription
+from .models import Plan
 from .serializers import PlanSerializer, SubscribeSerializer, SubscriptionSerializer
 from .stripe_gateway import GatewayUnavailable, verify_event
 from .webhooks import process_event
@@ -50,7 +51,7 @@ def subscription(request):
                 refresh(attempt)
             except (GatewayUnavailable, ValidationError):
                 pass  # A consulta é um extra: sem a Efí, o aluno ainda vê a assinatura salva.
-        current = Subscription.objects.filter(user=request.user).select_related("plan").first()
+        current = subscription_of(request.user)
         return Response(SubscriptionSerializer(current).data if current else None)
     serializer = SubscribeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -73,12 +74,6 @@ def trial(request):
     from .trials import start_trial
     plan = get_object_or_404(Plan, slug=str(request.data.get("plan", "")), is_active=True, status=Plan.Status.PUBLISHED)
     return Response(SubscriptionSerializer(start_trial(request.user, plan, request=request)).data)
-
-
-@api_view(["POST"])
-@permission_classes([permissions.IsAuthenticated])
-def cancel(request):
-    return Response(SubscriptionSerializer(cancel_subscription(request.user, request=request)).data)
 
 
 @api_view(["POST"])

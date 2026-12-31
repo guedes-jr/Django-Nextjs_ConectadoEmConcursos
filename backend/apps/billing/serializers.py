@@ -26,9 +26,17 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     trial_available = serializers.SerializerMethodField()
 
     can_renew = serializers.SerializerMethodField()
+    next = serializers.SerializerMethodField()
+
+    def get_next(self, sub):
+        """Plano do próximo período. `starts_at` só vem quando ele já está pago."""
+        from .changes import in_paid_period
+        if not sub.next_plan_id or sub.gateway != "efi" or not in_paid_period(sub):
+            return None
+        return {"plan": sub.next_plan.slug, "name": sub.next_plan.name, "cycle": sub.next_cycle, "starts_at": sub.next_starts_at}
 
     def get_can_renew(self, sub):
-        from .efi_checkout import renewable
+        from .changes import renewable
         return renewable(sub)
 
     def get_on_trial(self, sub):
@@ -57,7 +65,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Subscription
-        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "can_renew", "on_trial", "trial_available", "created_at", "updated_at", "activated_at"]
+        fields = ["id", "plan", "cycle", "status", "gateway", "provider_status", "current_period_end", "cancel_at_period_end", "access_active", "asaas_pending", "can_renew", "next", "on_trial", "trial_available", "created_at", "updated_at", "activated_at"]
 
 
 class SubscribeSerializer(serializers.Serializer):

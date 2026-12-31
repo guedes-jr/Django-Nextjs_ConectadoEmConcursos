@@ -6,6 +6,9 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Minha assinatura (`/assinatura`): troca de plano, cancelamento, reembolso em 7 dias, cartão salvo e histórico de pagamentos.
+- Botão "Assinar agora" no topo para quem está no plano grátis.
+- Questões sempre na fonte Inter, mesmo quando o texto colado traz outra fonte.
 - Pagamento dos planos dentro do site por etapas: Pix, boleto e cartão com prévia 3D, verificação do banco (3DS) e cartão salvo por tokenização.
 - Cartão aprovado pela operadora libera o plano na hora; se o pagamento for negado depois, o acesso é retirado.
 - Pagamentos com uma aba por provedor (Efí, Asaas e Stripe), credenciais criptografadas no painel e Pix avulso em cada uma.

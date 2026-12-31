@@ -38,12 +38,12 @@ export default async function PublicQuestionPage(props: Props) {
         </dl>
         {question.has_support_text && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">Esta questão usa um texto de apoio, disponível para quem tem conta.</p>}
         {/* HTML já limpo pela API: apenas formatação, sem links, imagens ou atributos. */}
-        <div className="break-words leading-7" dangerouslySetInnerHTML={{ __html: question.statement }} />
+        <div className="question-rich-content break-words leading-7" dangerouslySetInnerHTML={{ __html: question.statement }} />
         <ol className="space-y-3">
           {question.options.map((option, index) => (
             <li key={index} className="flex gap-3 rounded-xl border border-slate-200 p-3 leading-6 dark:!border-slate-600">
               <span className="font-bold">{optionLabel(question.options, index).toUpperCase()}</span>
-              <div className="min-w-0 break-words" dangerouslySetInnerHTML={{ __html: option }} />
+              <div className="question-rich-content min-w-0 break-words" dangerouslySetInnerHTML={{ __html: option }} />
             </li>
           ))}
         </ol>

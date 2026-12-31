@@ -1,7 +1,8 @@
 from django.urls import path
+from . import account
 from .referrals import claim, invitation, my_referrals
 from .efi_native import checkout, pay, saved_card, tds_return
-from .views import asaas_webhook, cancel, expire, plans, stripe_webhook, subscription, efi_notification, trial
+from .views import asaas_webhook, expire, plans, stripe_webhook, subscription, efi_notification, trial
 
 urlpatterns = [
     path("billing/asaas/webhook/", asaas_webhook),
@@ -16,7 +17,11 @@ urlpatterns = [
     path("subscription/checkout/pay/", pay),
     path("subscription/checkout/card/", saved_card),
     path("subscription/trial/", trial),
-    path("subscription/cancel/", cancel),
+    path("subscription/overview/", account.overview),
+    path("subscription/cancel/", account.cancel),
+    path("subscription/reactivate/", account.reactivate),
+    path("subscription/change/", account.schedule),
+    path("subscription/card/", account.register_card),
     path("subscription/checkout/expire/", expire),
     path("billing/stripe/webhook/", stripe_webhook),
 ]

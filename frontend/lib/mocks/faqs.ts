@@ -9,7 +9,7 @@ export const FAQS: FAQ[] = [
   {
     question: "Como cancelar minha assinatura?",
     answer:
-      "Não é preciso cancelar: o plano não renova sozinho. Seu acesso continua até o fim do período já pago.",
+      "Em Minha assinatura, toque em Cancelar assinatura. Você pode manter o acesso até o fim do período pago ou, até 7 dias depois da compra, pedir o reembolso. O plano nunca renova sozinho.",
   },
   {
     question: "Como ocorre a renovação da assinatura?",
@@ -24,6 +24,6 @@ export const FAQS: FAQ[] = [
   {
     question: "Como migrar entre os planos?",
     answer:
-      "Você pode fazer upgrade/downgrade. Recomendamos aplicar a mudança no próximo ciclo para evitar proporcionalidade.",
+      "Em Minha assinatura. Para um plano maior, a troca vale na hora e o que você não usou vira desconto. Para um plano menor, ela vale no próximo período.",
   },
 ];

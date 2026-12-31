@@ -14,14 +14,15 @@ from rest_framework.throttling import AnonRateThrottle
 
 from apps.backoffice.audit import log
 from . import efi_gateway as gateway
-from .checkout import lock_user, pending_checkout, managed
-from .models import BillingCheckout, PaymentEvent, Subscription
+from . import changes
+from .changes import renewable
+from .checkout import lock_user, pending_checkout
+from .models import BillingCheckout, Cancellation, PaymentEvent, Subscription
 from .stripe_gateway import BillingConflict, ChargeRefused, GatewayUnavailable
 from .trials import on_trial
 
 # Depois deste prazo, a criação sem resposta não está mais em andamento.
 CREATION_LIMIT = timedelta(minutes=5)
-RENEWAL_WINDOW = timedelta(days=5)
 TERMINAL = {"canceled", "expired", "refunded", "contested", "unpaid"}
 
 
@@ -34,6 +35,10 @@ def period_end(start, cycle):
     month = start.month - 1 + months
     year, month = start.year + month // 12, month % 12 + 1
     return start.replace(year=year, month=month, day=min(start.day, calendar.monthrange(year, month)[1]))
+
+
+def invoice_of(attempt):
+    return f"{attempt.gateway}:{'sandbox' if attempt.sandbox else 'live'}:{attempt.price_id}:{attempt.session_id}"
 
 
 def validate_charge(attempt, charge):
@@ -55,8 +60,8 @@ def apply_prepaid(attempt, state, *, paid_at=None):
     with transaction.atomic():
         lock_user(attempt.user_id)
         attempt.refresh_from_db()
-        sub = Subscription.objects.filter(user_id=attempt.user_id).first()
-        invoice = f"{provider}:{'sandbox' if attempt.sandbox else 'live'}:{attempt.price_id}:{attempt.session_id}"
+        sub = changes.promote(Subscription.objects.filter(user_id=attempt.user_id).first())
+        invoice = invoice_of(attempt)
         # "approved" só existe no cartão: o banco autorizou e o crédito cai depois. O aluno já pode estudar.
         if state in {"paid", "approved"}:
             # A stale paid event must never undo a recorded reversal.
@@ -69,18 +74,38 @@ def apply_prepaid(attempt, state, *, paid_at=None):
                 # A canceled boleto may still be paid later. Preserve newer access
                 # and record the payment for support rather than replace its plan.
                 overlap = bool(sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > start)
-                if (overlap and attempt.renewal_for and sub.gateway == provider
-                        and sub.current_period_end == attempt.renewal_for
-                        and sub.plan_id == attempt.plan_id and sub.cycle == attempt.cycle):
-                    start = sub.current_period_end
-                    end = period_end(timezone.localtime(start), attempt.cycle)
+                value = attempt.amount_minor + attempt.credit_minor
+                extra = {}
+                base = attempt.previous.get("checkout_id")
+                if base:
+                    # A troca ou renovação só vale sobre a mesma compra em que o preço foi calculado.
+                    known = bool(sub and sub.gateway == provider and sub.checkout_id == base and sub.status == "active")
+                else:
+                    known = bool(overlap and attempt.renewal_for and sub.gateway == provider
+                                 and sub.current_period_end == attempt.renewal_for
+                                 and sub.plan_id == attempt.plan_id and sub.cycle == attempt.cycle)
+                if attempt.kind == "upgrade":
+                    overlap = not known
+                    if known:
+                        attempt.previous = changes.snapshot(sub)
+                elif overlap and known:
                     overlap = False
+                    attempt.previous = changes.snapshot(sub)
+                    first, start = sub.period_start, sub.current_period_end
+                    end = period_end(timezone.localtime(start), attempt.cycle)
+                    if (sub.plan_id, sub.cycle) == (attempt.plan_id, attempt.cycle):
+                        extra = {"period_start": first, "period_value_minor": None if sub.period_value_minor is None else sub.period_value_minor + value}
+                    else:  # Já pago, mas o plano atual continua até o fim.
+                        extra = {"plan_id": sub.plan_id, "cycle": sub.cycle, "price_amount_minor": sub.price_amount_minor,
+                                 "period_start": first, "period_value_minor": sub.period_value_minor,
+                                 "next_plan_id": attempt.plan_id, "next_cycle": attempt.cycle, "next_starts_at": start}
                 if not overlap:
                     sub, _ = Subscription.objects.update_or_create(user_id=attempt.user_id, defaults={
                         "plan_id": attempt.plan_id, "cycle": attempt.cycle, "status": "active", "gateway": provider,
                         "checkout_id": str(attempt.pk), "provider_subscription_id": "", "provider_status": "paid",
-                        "provider_price_id": "", "price_amount_minor": attempt.amount_minor, "currency": "brl",
-                        "current_period_end": end, "cancel_at_period_end": False,
+                        "provider_price_id": "", "price_amount_minor": value, "currency": "brl",
+                        "current_period_end": end, "cancel_at_period_end": False, "period_start": start, "period_value_minor": value,
+                        "next_plan_id": None, "next_cycle": "", "next_starts_at": None, **extra,
                     })
                 PaymentEvent.objects.create(event_id=invoice + ":paid", invoice_id=invoice,
                     type=PaymentEvent.Type.RENEWED if sub and sub.events.filter(type__in=["payment.succeeded", "subscription.renewed"]).exists() else PaymentEvent.Type.SUCCEEDED,
@@ -95,10 +120,9 @@ def apply_prepaid(attempt, state, *, paid_at=None):
             PaymentEvent.objects.get_or_create(event_id=invoice + ":reversed", defaults={
                 "type": PaymentEvent.Type.CANCELED, "user_id": attempt.user_id, "subscription": sub})
             if sub and sub.gateway == provider and sub.checkout_id == str(attempt.pk):
-                sub.status, sub.provider_status = "canceled", state
-                if attempt.renewal_for and attempt.renewal_for > timezone.now():
-                    sub.status, sub.current_period_end = "active", attempt.renewal_for
-                sub.save(update_fields=["status", "provider_status", "current_period_end", "updated_at"])
+                changes.undo(sub, attempt, state)
+            Cancellation.objects.filter(checkout=attempt, refund_status__in=["pending", "sent"]).update(
+                refund_status="done", resolved_at=timezone.now())
             attempt.status, attempt.checkout_url = "expired", ""
             log(action=f"billing.{provider}_payment_reversed", resource_type="billing_checkout", resource_id=attempt.pk, after={"status": state})
         elif attempt.status != "complete":
@@ -107,7 +131,7 @@ def apply_prepaid(attempt, state, *, paid_at=None):
             elif state in {"waiting", "identified", "in_analysis", "settled"}:
                 # settled is a manual mark, not confirmation of money received.
                 attempt.status = "processing"
-        attempt.save(update_fields=["status", "checkout_url", "details"])
+        attempt.save(update_fields=["status", "checkout_url", "details", "previous"])
 
 
 def release(attempt, *, reason=None):
@@ -140,12 +164,6 @@ def refresh(attempt):
     return charge
 
 
-def renewable(sub):
-    now = timezone.now()
-    return bool(sub and sub.gateway == "efi" and sub.status == "active" and sub.current_period_end
-                and now < sub.current_period_end <= now + RENEWAL_WINDOW)
-
-
 def prepare(user, plan, cycle, minor, method=""):
     """Tentativa de compra única por aluno. Devolve (tentativa, se é nova, endereço dos avisos)."""
     config = gateway.configuration()
@@ -158,26 +176,29 @@ def prepare(user, plan, cycle, minor, method=""):
         raise GatewayUnavailable("Configure uma URL HTTPS pública para as notificações Efí.")
     with transaction.atomic():
         lock_user(user.pk)
-        sub = Subscription.objects.filter(user=user).first()
+        sub = changes.subscription_of(user)
         attempt = pending_checkout(user.pk)
-        active = bool(sub and not on_trial(sub) and sub.status == "active" and sub.current_period_end and sub.current_period_end > timezone.now())
-        if managed(sub) or (active and not (renewable(sub) and sub.plan_id == plan.pk and sub.cycle == cycle)):
-            raise BillingConflict("Seu período pago ainda está vigente. Nos últimos cinco dias, você pode renovar o mesmo plano e ciclo; para trocar, aguarde o término.")
+        price = changes.quote(sub, plan, cycle)
+        active = price["kind"] != "new"
         if attempt and abandoned(attempt) and release(attempt):
             attempt = None
         if attempt:
             if attempt.gateway != "efi" or attempt.plan_id != plan.pk or attempt.cycle != cycle:
                 raise BillingConflict("Encerre a cobrança pendente antes de escolher outro plano.")
             created = False
+        elif price["amount"] != minor:
+            raise BillingConflict("O valor mudou. Atualize a página e confira antes de pagar.")
         else:
             attempt = BillingCheckout.objects.create(user=user, plan=plan, cycle=cycle, amount_minor=minor,
                 gateway="efi", sandbox=config["sandbox"], price_id=gateway.fingerprint(config),
-                renewal_for=sub.current_period_end if active else None, method=method)
+                renewal_for=sub.current_period_end if active else None, method=method,
+                kind=price["kind"], credit_minor=price["credit"], previous={"checkout_id": sub.checkout_id} if active else {})
             created = True
     return attempt, created, url
 
 
 def select_plan(user, plan, cycle, minor):
+    minor = changes.quote(changes.subscription_of(user), plan, cycle)["amount"]
     attempt, created, url = prepare(user, plan, cycle, minor)
     if not created:
         refresh(attempt)

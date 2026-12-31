@@ -4,7 +4,7 @@ from django.urls import path
 from apps.billing.referrals import program_settings
 from apps.notifications import admin_api
 
-from . import ai_balance_api, concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, pix_api, smtp_api, support_text_api, syllabus_api, topics_api, views
+from . import ai_balance_api, cancellation_api, concurso_resources_api, exam_count_api, question_content_api, routine_api, payment_api, pix_api, smtp_api, support_text_api, syllabus_api, topics_api, views
 
 app_name = "backoffice"
 
@@ -56,6 +56,8 @@ urlpatterns = [
     path("users/<int:pk>/notification/", views.user_notification, name="user-notification"),
     path("subscriptions/", views.list_subscriptions, name="subscriptions"),
     path("subscriptions/overview/", views.subscriptions_overview, name="subscriptions-overview"),
+    path("cancellations/", cancellation_api.cancellations),
+    path("cancellations/<int:pk>/refund/", cancellation_api.refund),
     path("subscriptions/<int:pk>/", views.update_subscription, name="subscription-detail"),
     path("plans/overview/", views.plans_overview, name="plans-overview"),
     path("plans/bulk/", views.plans_bulk, name="plans-bulk"),

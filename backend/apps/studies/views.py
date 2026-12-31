@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from apps.billing.referrals import is_open, program
 from apps.workspace.essays import configured as essays_configured
-from apps.billing.services import plan_ending
+from apps.billing.services import can_subscribe, plan_ending
 from apps.questions.models import QuestionReview, UserAnswer
 from .models import StudyBlock, StudyInterval, StudyPlan, StudySession
 
@@ -512,6 +512,7 @@ def alerts(request):
         "reminder_time": reminder.reminder_time.strftime("%H:%M") if reminder else None,
         "plans": plans.count(),
         "plan_ending": plan_ending(request.user),
+        "can_subscribe": can_subscribe(request.user),
         "referrals": is_open(program()),
         "essays": essays_configured(),
     })

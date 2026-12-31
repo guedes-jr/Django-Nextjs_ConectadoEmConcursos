@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { isAxiosError } from "axios";
-import { type FormEvent, type InputHTMLAttributes, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Barcode, Check, CreditCard, Lock, QrCode } from "lucide-react";
-import CreditCard3D from "@/components/plans/CreditCard3D";
+import { CardFields, Input, PayerFields, control, payerProblem } from "@/components/plans/CardFields";
 import {
   type Address, type CardData, type Challenge, type CheckoutState, type Method, type PayRequest, type Pending,
-  brandNames, brandOf, cardProblem, digits, formatCard, formatCpf, formatExpiry, formatPhone, formatZip, getCheckout, pay, removeCard, tokenize, validCpf, verifySavedCard,
+  brandNames, brandOf, cardProblem, digits, formatZip, getCheckout, pay, removeCard, tokenize, verifySavedCard,
 } from "@/lib/checkout";
 import { type ApiPlan, listPlans, selectPlan } from "@/lib/plans";
 import type { BillingCycle } from "@/types/plans";
@@ -22,17 +22,12 @@ const methods = [
 const states = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
 const primary = "min-h-12 rounded-lg bg-blue-700! px-5 font-semibold text-white! disabled:opacity-50";
 const plain = "min-h-12 rounded-lg border border-slate-300! px-5 font-semibold disabled:opacity-50 dark:border-slate-500!";
-const control = "mt-1 block h-12 w-full min-w-0 rounded-lg border border-slate-300! bg-transparent px-3 text-base dark:border-slate-500!";
 const panel = "min-w-0 rounded-2xl border border-slate-200! bg-white p-5 sm:p-6 dark:border-slate-700! dark:bg-slate-900";
 const noCard: CardData = { number: "", name: "", expiry: "", cvv: "" };
 const noAddress: Address = { zipcode: "", street: "", number: "", neighborhood: "", city: "", state: "" };
 const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-function Input({ label, hint, ...input }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
-  return <div><label className="block text-sm font-medium">{label}<input {...input} className={control} /></label>{hint && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{hint}</p>}</div>;
-}
-
-function reasonOf(error: unknown) {
+export function reasonOf(error: unknown) {
   if (!isAxiosError(error)) return "";
   const data = error.response?.data;
   if (error.response?.status === 429) return "Muitas tentativas de pagamento. Aguarde alguns minutos e tente de novo.";
@@ -66,7 +61,6 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState<Address>(noAddress);
   const [askAddress, setAskAddress] = useState(false);
   const [card, setCard] = useState<CardData>(noCard);
-  const [flipped, setFlipped] = useState(false);
   const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,42 +71,46 @@ export default function CheckoutPage() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    Promise.all([listPlans(), getCheckout()]).then(([plans, current]) => {
+    Promise.all([listPlans(), getCheckout(slug, cycle)]).then(([plans, current]) => {
       const found = plans.find((item) => item.slug === slug);
       if (!found || !Number(found.prices[cycle])) return setLoadError("Plano não encontrado. Escolha um dos planos disponíveis.");
       if (!current.native) return setLoadError("O pagamento está indisponível no momento. Tente novamente mais tarde.");
+      const waiting = current.pending?.plan === slug && current.pending.cycle === cycle ? current.pending : null;
+      if (!waiting && current.quote && "detail" in current.quote) return setLoadError(current.quote.detail);
       setPlan(found); setState(current); setPayer((value) => ({ ...value, name: value.name || current.name }));
       if (current.saved_card) { setMethod("card"); setUseSaved(true); }
-      if (current.pending?.plan === slug && current.pending.cycle === cycle) setPending(current.pending);
+      setPending(waiting);
     }).catch(() => setLoadError("Não foi possível carregar o pagamento. Atualize a página."));
   }, [slug, cycle]);
   useEffect(() => { heading.current?.focus(); }, [step, pending, done]);
 
   const check = useCallback(async () => {
-    const current = await getCheckout();
-    setState(current);
+    const current = await getCheckout(slug, cycle);
+    setState((before) => ({ ...current, quote: before?.quote ?? null }));
     if (current.pending) { setPending(current.pending); return true; }
     setPending(null); setChallenge(null);
-    if (current.subscription?.access_active && current.subscription.plan.slug === slug && !current.subscription.on_trial) setDone(true);
+    if (current.last_status === "complete") { setDone(true); window.dispatchEvent(new Event("assinatura-atualizada")); }
     else { setStep("method"); setError("O pagamento não foi concluído ou venceu. Escolha como deseja pagar."); }
     return false;
-  }, [slug]);
+  }, [slug, cycle]);
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => { if (!document.hidden) void check().catch(() => undefined); }, 8000);
     return () => clearInterval(timer);
   }, [pending, check]);
 
-  if (loadError) return <main className="min-h-screen bg-slate-50 p-6 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-50"><h1 className="text-2xl font-bold">Pagamento</h1><p role="alert" className="mt-4">{loadError}</p><Link href="/plans" className="mt-4 inline-block font-semibold text-blue-700 underline dark:text-blue-300">Ver planos</Link></main>;
+  if (loadError) return <main className="min-h-screen bg-slate-50 p-6 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-50"><h1 className="text-2xl font-bold">Pagamento</h1><p role="alert" className="mt-4">{loadError}</p><Link href="/assinatura" className="mt-4 inline-block font-semibold text-blue-700 underline dark:text-blue-300">Ver minha assinatura</Link></main>;
   if (!plan || !state) return <main className="min-h-screen bg-slate-50 p-6 text-slate-900 dark:bg-slate-950 dark:text-slate-50"><p role="status">Carregando pagamento…</p></main>;
 
-  const amount = Number(plan.prices[cycle]), amountMinor = Math.round(amount * 100);
+  const price = state.quote && !("detail" in state.quote) ? state.quote : null;
+  const amountMinor = pending ? Math.round(pending.amount * 100) : price?.amount ?? Math.round(Number(plan.prices[cycle]) * 100), amount = amountMinor / 100;
+  const upcoming = state.subscription?.next?.starts_at ? state.subscription.next : null;
   const needsAddress = method === "boleto" || askAddress;
   const saved = method === "card" && useSaved ? state.saved_card : null;
   const steps = saved ? ["method", "review"] as const : method === "card" ? ["method", "payer", "card", "review"] as const : ["method", "payer", "review"] as const;
   const names = { method: "Forma", payer: "Seus dados", card: "Cartão", review: "Revisão" };
   const position = (steps as readonly string[]).indexOf(step);
-  const go = (offset: number) => { setError(""); setFlipped(false); setStep(steps[position + offset]); };
+  const go = (offset: number) => { setError(""); setStep(steps[position + offset]); };
 
   async function hosted() {
     setBusy(true); setError("");
@@ -125,9 +123,8 @@ export default function CheckoutPage() {
     event.preventDefault();
     if (step === "method" && method === "card" && !state!.card) return void hosted();
     if (step === "payer") {
-      if (!/\S+\s+\S+/.test(payer.name)) return setError("Informe nome e sobrenome.");
-      if (!validCpf(payer.cpf)) return setError("Confira o CPF.");
-      if (digits(payer.phone).length < 10) return setError("Informe o telefone com DDD.");
+      const problem = payerProblem(payer);
+      if (problem) return setError(problem);
       if (needsAddress && digits(address.zipcode).length !== 8) return setError("Informe um CEP com 8 números.");
     }
     if (step === "card") {
@@ -140,7 +137,7 @@ export default function CheckoutPage() {
   async function confirm() {
     setBusy(true); setError("");
     try {
-      const body: PayRequest = { plan: slug, cycle, method };
+      const body: PayRequest = { plan: slug, cycle, method, amount: amountMinor };
       if (!saved) body.customer = { ...payer, ...(needsAddress ? { address } : {}) };
       if (method === "card") {
         try {
@@ -162,7 +159,7 @@ export default function CheckoutPage() {
       const code = isAxiosError(reason) ? reason.response?.data?.code : "";
       if (code === "address_required") { setAskAddress(true); setStep("payer"); }
       if (code === "refused") { setCard((value) => ({ ...value, cvv: "" })); setStep(saved ? "method" : "card"); }
-      setError(reasonOf(reason) || "Não recebemos a resposta do pagamento. Antes de tentar de novo, confira em Planos se a assinatura foi ativada.");
+      setError(reasonOf(reason) || "Não recebemos a resposta do pagamento. Antes de tentar de novo, confira em Minha assinatura se ela foi ativada.");
     } finally { setBusy(false); }
   }
   async function forget() {
@@ -181,7 +178,8 @@ export default function CheckoutPage() {
       <div className="min-w-0 space-y-4">
         {done ? <section className={`${panel} text-center`}>
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-600 text-white"><Check aria-hidden /></span>
-          <div className="mt-4">{title(`Seu plano ${plan.name} está ativo`)}</div>
+          <div className="mt-4">{title(upcoming ? `Seu plano ${upcoming.name} está pago` : `Seu plano ${plan.name} está ativo`)}</div>
+          {upcoming && <p className="mt-2">Ele começa em {new Date(upcoming.starts_at!).toLocaleDateString("pt-BR")}, quando termina o plano atual.</p>}
           {state.subscription?.current_period_end && <p className="mt-2">Acesso até {new Date(state.subscription.current_period_end).toLocaleDateString("pt-BR")}.</p>}
           <Link href="/dashboard" className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-blue-700 px-5 font-semibold text-white!">Começar a estudar</Link>
         </section> : pending ? <section className={panel} aria-label="Aguardando pagamento">
@@ -209,9 +207,7 @@ export default function CheckoutPage() {
           </fieldset>}
 
           {step === "payer" && <div className="space-y-4">{title("Dados de quem vai pagar")}
-            <Input label="Nome completo" autoComplete="name" required maxLength={120} value={payer.name} onChange={(event) => setPayer({ ...payer, name: event.target.value })} />
-            <div className="grid gap-4 sm:grid-cols-2"><Input label="CPF" inputMode="numeric" required placeholder="000.000.000-00" value={payer.cpf} onChange={(event) => setPayer({ ...payer, cpf: formatCpf(event.target.value) })} />
-              <Input label="Celular com DDD" type="tel" autoComplete="tel-national" required placeholder="(00) 00000-0000" value={payer.phone} onChange={(event) => setPayer({ ...payer, phone: formatPhone(event.target.value) })} /></div>
+            <PayerFields payer={payer} onChange={setPayer} />
             {needsAddress && <div className="grid gap-4 sm:grid-cols-2">
               <Input label="CEP" inputMode="numeric" autoComplete="postal-code" required placeholder="00000-000" value={address.zipcode} onChange={(event) => setAddress({ ...address, zipcode: formatZip(event.target.value) })} />
               <Input label="Rua" autoComplete="address-line1" required maxLength={200} value={address.street} onChange={(event) => setAddress({ ...address, street: event.target.value })} />
@@ -223,11 +219,7 @@ export default function CheckoutPage() {
           </div>}
 
           {step === "card" && <div className="space-y-5">{title("Dados do cartão")}
-            <CreditCard3D card={card} flipped={flipped} />
-            <Input id="cartao-number" label="Número do cartão" inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" value={card.number} onChange={(event) => setCard({ ...card, number: formatCard(event.target.value) })} />
-            <Input id="cartao-name" label="Nome impresso no cartão" autoComplete="cc-name" maxLength={60} value={card.name} onChange={(event) => setCard({ ...card, name: event.target.value })} />
-            <div className="grid grid-cols-2 gap-4"><Input id="cartao-expiry" label="Validade" inputMode="numeric" autoComplete="cc-exp" placeholder="MM/AA" value={card.expiry} onChange={(event) => setCard({ ...card, expiry: formatExpiry(event.target.value) })} />
-              <Input id="cartao-cvv" label="CVV" type="password" inputMode="numeric" autoComplete="cc-csc" placeholder={brandOf(card.number) === "amex" ? "4 números" : "3 números"} value={card.cvv} onFocus={() => setFlipped(true)} onBlur={() => setFlipped(false)} onChange={(event) => setCard({ ...card, cvv: digits(event.target.value).slice(0, 4) })} /></div>
+            <CardFields card={card} onChange={setCard} />
             <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} className="mt-1" /><span><strong>Salvar cartão para os próximos pagamentos</strong><br />Guardamos só a bandeira, os 4 últimos números, um código da Efí e seus dados de pagador, criptografados. Nada é cobrado sem você confirmar, e você pode remover quando quiser.</span></label>
           </div>}
 
@@ -241,14 +233,16 @@ export default function CheckoutPage() {
             <p className="mt-4 text-sm">Pagamento único. Não há renovação automática: avisamos antes do fim do período.</p>
           </div>}
 
-          <div className="mt-6 flex flex-wrap justify-between gap-3">{position > 0 ? <button type="button" disabled={busy} onClick={() => go(-1)} className={plain}>Voltar</button> : <Link href="/plans" className={`${plain} inline-flex items-center`}>Trocar plano</Link>}
+          <div className="mt-6 flex flex-wrap justify-between gap-3">{position > 0 ? <button type="button" disabled={busy} onClick={() => go(-1)} className={plain}>Voltar</button> : <Link href={price && price.kind !== "new" ? "/assinatura" : "/plans"} className={`${plain} inline-flex items-center`}>Trocar plano</Link>}
             <button disabled={busy} className={primary}>{busy ? "Processando…" : step !== "review" ? "Continuar" : method === "card" ? `Pagar ${brl(amount)}` : method === "pix" ? "Gerar Pix" : "Gerar boleto"}</button></div>
         </form>}
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
         <p role="status" className="text-sm">{message}</p>
       </div>
       <aside aria-label="Resumo da compra" className={`${panel} h-fit text-sm`}>
-        <h2 className="font-bold">{plan.name}</h2><p className="mt-1">Acesso por {cycles[cycle]}</p><p className="mt-3 text-2xl font-extrabold">{brl(amount)}</p>
+        <h2 className="font-bold">{plan.name}</h2><p className="mt-1">Acesso por {cycles[cycle]}</p>{Boolean(!pending && price?.credit) && <dl className="mt-3 space-y-1"><div className="flex justify-between gap-3"><dt>Preço do plano</dt><dd>{brl(price!.full / 100)}</dd></div><div className="flex justify-between gap-3"><dt>Desconto do que você não usou</dt><dd>−{brl(price!.credit / 100)}</dd></div></dl>}<p className="mt-3 text-2xl font-extrabold">{brl(amount)}</p>
+        {price?.kind === "upgrade" && !done && <p className="mt-2">A troca vale assim que o pagamento for confirmado, e um novo período começa nesse dia.</p>}
+        {price?.kind === "renewal" && !done && <p className="mt-2">Este período começa quando o atual terminar.</p>}
         <p className="mt-4 flex gap-2 text-slate-600 dark:text-slate-400"><Lock aria-hidden className="size-4 shrink-0" />Pagamento processado pela Efí. O número do cartão e o CVV não passam pelos nossos servidores.</p>
       </aside>
     </div>

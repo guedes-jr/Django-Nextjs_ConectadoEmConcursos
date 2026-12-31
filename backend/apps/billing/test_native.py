@@ -21,7 +21,7 @@ TOKEN = "47f13d72c883c1547ae4a0df11eb46194f333f85"
 
 
 @override_settings(DEBUG=False)
-class NativeCheckoutTests(TestCase):
+class NativeBase(TestCase):
     def setUp(self):
         cache.clear()
         self.user = get_user_model().objects.create_user("ana", "ana@example.test", "x")
@@ -61,6 +61,9 @@ class NativeCheckoutTests(TestCase):
     def plan(self):
         return self.client.get(URL).data["subscription"]["plan"]["slug"]
 
+
+@override_settings(DEBUG=False)
+class NativeCheckoutTests(NativeBase):
     def test_pix_shows_code_and_releases_only_after_payment(self):
         data = self.pay()
         self.assertEqual(data["pending"]["pix"], CODE)
