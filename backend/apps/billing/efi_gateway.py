@@ -8,7 +8,7 @@ from rest_framework.exceptions import ValidationError
 from .configuration import current
 from .stripe_gateway import ChargeRefused, GatewayUnavailable
 
-PAYMENT_HOSTS = {"pagamento.gerencianet.com.br", "pagamento.efipay.com.br"}
+PAYMENT_HOSTS = {"pagamento.sejaefi.com.br", "pagamento.gerencianet.com.br", "pagamento.efipay.com.br"}  # igual em PlansPage.tsx
 
 
 def fingerprint(config):

@@ -49,7 +49,7 @@ class EfiBillingTests(TestCase):
             self.assertEqual(path, "charge/one-step/link")
             self.assertEqual(data["settings"]["payment_method"], "all")
             self.assertEqual(data["items"][0]["value"], int(self.plan.monthly_price * 100))
-            return self.charge(attempt, "link", total=attempt.amount_minor, payment_url="https://pagamento.gerencianet.com.br/test")
+            return self.charge(attempt, "link", total=attempt.amount_minor, payment_url="https://pagamento.sejaefi.com.br/test")
         with patch.object(gateway, "request", side_effect=create):
             result = self.choose()
         self.assertEqual(result.status_code, 202)
@@ -238,7 +238,9 @@ class EfiBillingTests(TestCase):
     def test_untrusted_notification_and_redirects_are_rejected(self):
         response = APIClient().post("/api/billing/efi/notifications/", {"notification": "../../bad"})
         self.assertEqual(response.status_code, 400)
-        for url in ["https://pagamento.gerencianet.com.br.evil.test/a", "http://pagamento.gerencianet.com.br/a", "https://evil@pagamento.gerencianet.com.br/a", "https://pagamento.gerencianet.com.br:80/a"]:
+        for host in ("pagamento.sejaefi.com.br", "pagamento.gerencianet.com.br", "pagamento.efipay.com.br"):
+            self.assertTrue(gateway.valid_url(f"https://{host}/a"))
+        for url in ["https://sejaefi.com.br.evil.test/a", "https://pagamento.gerencianet.com.br.evil.test/a", "http://pagamento.gerencianet.com.br/a", "https://evil@pagamento.gerencianet.com.br/a", "https://pagamento.gerencianet.com.br:80/a"]:
             self.assertFalse(gateway.valid_url(url))
 
     def test_paid_access_and_receipts_appear_in_reports_without_recurring_mrr(self):

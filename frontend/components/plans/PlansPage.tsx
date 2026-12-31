@@ -56,7 +56,7 @@ export default function PlansPage() {
       if (result.checkout_url) {
         const url = new URL(result.checkout_url);
         const allowed = result.checkout_gateway === "efi"
-          ? ["pagamento.gerencianet.com.br", "pagamento.efipay.com.br"]
+          ? ["pagamento.sejaefi.com.br", "pagamento.gerencianet.com.br", "pagamento.efipay.com.br"]
           : result.checkout_gateway === "asaas" ? ["asaas.com", "sandbox.asaas.com"] : ["checkout.stripe.com"];
         if (url.protocol === "https:" && allowed.includes(url.hostname) && !url.username && !url.password && (!url.port || url.port === "443")) window.location.assign(url.href);
         else setMessage("Endereço de checkout inválido. Contate o suporte.");

@@ -8,6 +8,7 @@ uma versão, tag ou publicação.
 
 - Pagamentos com uma aba por provedor (Efí, Asaas e Stripe), credenciais criptografadas no painel e Pix avulso em cada uma.
 - A tela de assinatura abre mesmo quando a Efí está fora do ar.
+- Compras pela Efí aceitam o endereço de pagamento atual, `pagamento.sejaefi.com.br`, que era recusado.
 - Aviso de saldo baixo do OpenRouter para administradores e pausa automática das discursivas quando o saldo acaba.
 - Discursivas com IA em `/discursivas`: nota estimada por critério, trechos a melhorar e créditos mensais definidos em cada plano (10 no Avançado).
 - Admin → Raio-X das bancas: cadastro de provas só com os números por disciplina e o link oficial, sem copiar questões.
