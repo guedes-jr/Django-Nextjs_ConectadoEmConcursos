@@ -35,10 +35,10 @@ export function QuestionContent({ text, className = "", inline = false }: Props)
 
   if (hasHtml) return <div ref={htmlRef} className={`question-rich-content whitespace-pre-wrap [&_a]:text-blue-700 [&_a]:underline dark:[&_a]:text-blue-300 [&_img]:my-4 [&_img]:max-h-[540px] [&_img]:max-w-full [&_img]:rounded-xl [&_img]:border [&_img]:object-contain ${className}`} />;
 
-  if (inline) return <div className={`whitespace-pre-wrap ${className}`}>{text}</div>;
+  if (inline) return <div className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${className}`}>{text}</div>;
 
   return (
-    <div className={`whitespace-pre-wrap ${className}`}>
+    <div className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${className}`}>
       {text.split(/(\[\[image:[^\]]+\]\])/g).map((part, index) => {
         const src = part.match(marker)?.[1];
         if (src && isSafeImage(src)) {

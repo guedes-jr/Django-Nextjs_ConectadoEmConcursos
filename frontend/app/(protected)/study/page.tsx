@@ -76,7 +76,7 @@ export default function StudyHomePage() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
               <span className="flex items-center gap-2 font-semibold text-blue-700 dark:text-blue-300"><AlarmClock size={17} /> Atenção hoje</span>
               {alerts.blocks_today > 0 && <Link href="/study" className="hover:underline"><b>{alerts.blocks_today}</b> atividade{alerts.blocks_today > 1 ? "s" : ""} para estudar</Link>}
-              {alerts.reviews_due > 0 && <Link href={`/questions?progress=review`} className="hover:underline"><b>{alerts.reviews_due}</b> revisão{alerts.reviews_due > 1 ? "ões" : ""} pendente{alerts.reviews_due > 1 ? "s" : ""}</Link>}
+              {alerts.reviews_due > 0 && <Link href={`/questions?progress=review`} className="hover:underline"><b>{alerts.reviews_due}</b> {alerts.reviews_due > 1 ? "revisões" : "revisão"} pendente{alerts.reviews_due > 1 ? "s" : ""}</Link>}
               {alerts.exam_in_days !== null && <span>{alerts.exam_in_days === 0 ? "Prova hoje" : <><b>{alerts.exam_in_days}</b> dia{alerts.exam_in_days > 1 ? "s" : ""} para a prova</>}</span>}
             </div>
           </section>
@@ -102,7 +102,7 @@ export default function StudyHomePage() {
           <div className="space-y-8">
             {(["trilha", "cronograma", "ciclo"] as PlanKind[]).map((kind) => grouped[kind].length ? (
               <section key={kind}>
-                <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400">{(() => { const Icon = PEACOCK.find((item) => item.kind === kind)?.icon ?? Waypoints; return <Icon size={18} />; })()}</span>{KIND_LABELS[kind]}<span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{grouped[kind].length}</span></h2>
                   <Link href={`/study/new?kind=${kind}`} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-700"><Plus size={15} /> Novo</Link>
                 </div>

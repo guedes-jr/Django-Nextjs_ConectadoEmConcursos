@@ -175,7 +175,7 @@ export default function NotesPage() {
                     </>
                   ) : (
                     <>
-                      <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200">
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
                         {excerpt(note.content)}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">

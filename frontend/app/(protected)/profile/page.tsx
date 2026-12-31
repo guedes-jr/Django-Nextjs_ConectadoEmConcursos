@@ -490,7 +490,7 @@ target_role: typed.target_role ?? "",
               }
             >
               <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                <div className="relative">
+                <div className="relative w-fit">
                   <div className="h-20 w-20 rounded-full overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                     {form.use_preset_as_profile ? (
                       <AvatarPreset id={form.avatar_preset} className="h-20 w-20" />

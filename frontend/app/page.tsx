@@ -290,7 +290,7 @@ export default function LandingPage() {
         )}
       </header>
 
-      <section id="inicio" className="hero-reference relative isolate min-h-[680px] overflow-hidden px-5 pb-10 pt-12 text-white sm:min-h-[740px] sm:pt-16 lg:min-h-[780px] lg:px-8 lg:pb-0 lg:pt-20">
+      <section id="inicio" className="hero-reference relative isolate min-h-[680px] overflow-hidden px-5 pb-10 pt-24 text-white sm:min-h-[740px] lg:min-h-[780px] lg:px-8 lg:pb-0 lg:pt-20">
         <div className="landing-hero-reference-overlay absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1fr_.82fr]">
           <div className="max-w-2xl">
@@ -836,16 +836,16 @@ export default function LandingPage() {
           <div>
             <h3 className="font-bold text-slate-900">Navegação</h3>
             <div className="mt-4 grid gap-3 text-sm text-slate-600">
-              <a href="#recursos" className="hover:text-blue-600">
+              <a href="#recursos" className="inline-block hover:text-blue-600">
                 Recursos
               </a>
-              <a href="#planos" className="hover:text-blue-600">
+              <a href="#planos" className="inline-block hover:text-blue-600">
                 Planos
               </a>
-              <a href="#comunidade" className="hover:text-blue-600">
+              <a href="#comunidade" className="inline-block hover:text-blue-600">
                 Comunidade
               </a>
-              <a href="#faq" className="hover:text-blue-600">
+              <a href="#faq" className="inline-block hover:text-blue-600">
                 FAQ
               </a>
             </div>
@@ -855,24 +855,24 @@ export default function LandingPage() {
             <div className="mt-4 grid gap-3 text-sm text-slate-600">
               {me ? (
                 <>
-                  <Link href="/dashboard" className="hover:text-blue-600">
+                  <Link href="/dashboard" className="inline-block hover:text-blue-600">
                     Meu painel
                   </Link>
-                  <Link href="/profile" className="hover:text-blue-600">
+                  <Link href="/profile" className="inline-block hover:text-blue-600">
                     Meu perfil
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link href="/login" className="hover:text-blue-600">
+                  <Link href="/login" className="inline-block hover:text-blue-600">
                     Entrar
                   </Link>
-                  <Link href="/register" className="hover:text-blue-600">
+                  <Link href="/register" className="inline-block hover:text-blue-600">
                     Criar conta
                   </Link>
                 </>
               )}
-              <Link href="/plans" className="hover:text-blue-600">
+              <Link href="/plans" className="inline-block hover:text-blue-600">
                 Planos no sistema
               </Link>
             </div>
@@ -880,12 +880,12 @@ export default function LandingPage() {
           <div>
             <h3 className="font-bold text-slate-900">Contato</h3>
             <div className="mt-4 grid gap-3 text-sm text-slate-600">
-              <a href="tel:+557999546197" className="hover:text-blue-600">
+              <a href="tel:+557999546197" className="inline-block hover:text-blue-600">
                 (79) 9954-6197
               </a>
               <a
                 href="mailto:conectadoemconcursos@gmail.com"
-                className="inline-flex items-center gap-2 hover:text-blue-600"
+                className="inline-flex max-w-full items-center gap-2 break-all hover:text-blue-600"
               >
                 <Mail size={15} /> conectadoemconcursos@gmail.com
               </a>
@@ -896,16 +896,16 @@ export default function LandingPage() {
         <div className="mx-auto mt-10 flex max-w-7xl flex-col justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© 2026 Conectado em Concursos. Todos os direitos reservados.</p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/questoes" className="hover:text-blue-600">
+            <Link href="/questoes" className="inline-block hover:text-blue-600">
               Questões
             </Link>
-            <Link href="/concursos-abertos" className="hover:text-blue-600">
+            <Link href="/concursos-abertos" className="inline-block hover:text-blue-600">
               Concursos abertos
             </Link>
-            <Link href="/privacidade" className="hover:text-blue-600">
+            <Link href="/privacidade" className="inline-block hover:text-blue-600">
               Privacidade
             </Link>
-            <Link href="/termos-de-uso" className="hover:text-blue-600">
+            <Link href="/termos-de-uso" className="inline-block hover:text-blue-600">
               Termos de uso
             </Link>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LogoutLink } from "@/components/notifications/LogoutLink";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -123,7 +124,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {navGroups.map((group) => {
         const expanded = expandedGroup === group.label;
         return <div key={group.label}>
-          <button type="button" onClick={() => setExpandedGroup(expanded ? "" : group.label)} className="flex w-full items-center justify-between px-3 pb-2 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-200/70 hover:text-white">
+          <button type="button" onClick={() => setExpandedGroup(expanded ? "" : group.label)} className="flex w-full items-center justify-between px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-200/70 hover:text-white">
             {group.label}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} />
           </button>
           {expanded && <ul className="space-y-1">
@@ -157,6 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const footer = (
     <div className="border-t border-white/10 p-3">
       <div className="space-y-1">
+        <div className="text-indigo-100/75 lg:hidden"><ThemeToggle inline /></div>
         <Link
           href="/"
           className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-indigo-100/75 hover:bg-white/10 hover:text-white"
@@ -214,7 +216,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+        <header data-theme-in-menu className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
           <button
             type="button"
             onClick={() => setOpen(true)}

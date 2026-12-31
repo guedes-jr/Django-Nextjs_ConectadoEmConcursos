@@ -111,7 +111,7 @@ export function QueueList({
           <PanelLeftClose className="h-4 w-4" />
         </Button>
         <p className="flex-1 text-sm font-medium text-slate-900 dark:text-slate-100">
-          {state.total} questão{state.total === 1 ? "" : "ões"}
+          {state.total} {state.total === 1 ? "questão" : "questões"}
         </p>
         <Button variant="ghost" size="icon" aria-label="Recarregar fila" onClick={onReload} disabled={state.loading}>
           <RefreshCw className={cn("h-4 w-4", state.loading && "animate-spin")} />
@@ -306,7 +306,7 @@ export function QueueList({
                 </span>
               )}
             </div>
-            <p className="line-clamp-2 text-sm text-slate-700 dark:text-slate-200">
+            <p className="line-clamp-2 break-words text-sm text-slate-700 dark:text-slate-200">
               {question.statement.replace(/<[^>]+>/g," ").replace(/\[\[image:[^\]]+\]\]/g, " [imagem] ")}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">

@@ -23,11 +23,11 @@ export function BarChart({
   }
 
   return (
-    <div className="flex items-end gap-1.5">
+    <div className="flex items-end gap-0.5 sm:gap-1.5">
       {data.map((d, i) => {
         const h = Math.max(2, Math.round((d.value / max) * 100));
         return (
-          <div key={i} className="group relative flex flex-1 flex-col items-center gap-1.5" title={d.label}>
+          <div key={i} className="group relative flex min-w-0 flex-1 flex-col items-center gap-1.5" title={d.label}>
             <div className="pointer-events-none absolute -top-7 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-white group-hover:block dark:bg-slate-100 dark:text-slate-900">
               {formatValue ? formatValue(d.value) : d.value}
             </div>
@@ -35,7 +35,7 @@ export function BarChart({
               className={`w-full rounded-sm ${color} ${d.value === 0 ? "opacity-20" : ""}`}
               style={{ height: `${(h / 100) * height}px` }}
             />
-            <span className="text-[10px] text-slate-400 dark:text-slate-500">{d.label}</span>
+            <span className={`whitespace-nowrap text-[10px] ${i % Math.ceil(data.length / 7) ? "max-sm:invisible" : ""} text-slate-400 dark:text-slate-500`}>{d.label}</span>
           </div>
         );
       })}

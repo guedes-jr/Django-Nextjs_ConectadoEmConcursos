@@ -46,7 +46,7 @@ export function SignupCard({ title, text, next, action }: { title: string; text:
       <p className="mt-2 text-sm leading-6 text-blue-50">{text}</p>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <a href={`/login?cadastro=1&next=${encodeURIComponent(next)}`} rel="nofollow" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-sm font-bold !text-blue-800 hover:bg-blue-50">{action}</a>
-        <a href={next} rel="nofollow" className="text-sm font-semibold text-white underline">Já tenho conta</a>
+        <a href={next} rel="nofollow" className="inline-block text-sm font-semibold text-white underline">Já tenho conta</a>
       </div>
     </section>
   );

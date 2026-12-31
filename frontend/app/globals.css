@@ -9,6 +9,20 @@
   html {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   }
+  /* Itens de grade podem encolher: sem isso, um conteúdo largo empurra a página para fora da tela. */
+  .grid > * { min-width: 0; }
+  /* Área mínima de toque no celular. */
+  @media (max-width: 767px) { button:not(.app-switch), a:is(.inline-flex, .inline-block) { min-height: 1.5rem; } }
+}
+
+/* O iPhone amplia a página ao tocar em campos com letra menor que 16px. */
+@media (max-width: 767px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.excalidraw *) { font-size: 16px !important; }
+}
+
+/* No celular, o tema fica no menu: o botão flutuante cobria campos e botões. */
+@media (max-width: 1023px) {
+  body:has([data-theme-in-menu]) .theme-float { display: none; }
 }
 
 /* ─── shadcn/ui design tokens (light) ─────────────────────────────────────── */
@@ -95,6 +109,8 @@ html.dark {
   border-radius: 0.5rem;
   padding: 0.25rem;
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
   gap: 0.125rem;
 }
 html.dark [role="tablist"] {
@@ -553,6 +569,10 @@ html.dark .landing-page .text-\[\#7f877e\] {
     rgba(27, 41, 85, 0.84) 40%,
     rgba(27, 41, 85, 0.52)
   ) !important;
+}
+/* No celular o texto ocupa a foto toda, então o fundo precisa escurecer por igual. */
+@media (max-width: 767px) {
+  .landing-page > section:first-of-type > div.landing-hero-reference-overlay { background: linear-gradient(rgba(14, 31, 61, 0.9), rgba(14, 31, 61, 0.9)), url("/landing/bg-aracaju-2-C5GUaTFB.png") center / cover !important; }
 }
 .landing-page > section:not(:first-of-type):not(:last-of-type) {
   background: var(--django-navy) !important;
@@ -1197,6 +1217,8 @@ html.dark .admin-content textarea::placeholder { color: #94a3b8; }
 /* Textos colados trazem a fonte do site de origem; aqui vale sempre a Inter. Código mantém a largura fixa. */
 .question-rich-content,
 .question-rich-content :not(pre, code, kbd, samp, pre *, code *) { font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important; }
+.question-rich-content { overflow-wrap: anywhere; }
+.question-rich-content table { display: block; max-width: 100%; overflow-x: auto; }
 .question-rich-content h1 { font-size: 1.5em; font-weight: 700; }
 .question-rich-content h2 { font-size: 1.3em; font-weight: 700; }
 .question-rich-content h3 { font-size: 1.15em; font-weight: 700; }

@@ -149,7 +149,7 @@ export default function SummariesPage() {
               </h2>
               <span className="text-xs text-slate-400">{formatDate(latest.created_at)}</span>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200">{latest.content}</p>
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">{latest.content}</p>
             <Link
               href="/chatIA"
               className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
@@ -200,7 +200,7 @@ export default function SummariesPage() {
                                 : "bg-slate-50 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             }`}
                           >
-                            <p className="whitespace-pre-wrap">{message.content}</p>
+                            <p className="whitespace-pre-wrap break-words">{message.content}</p>
                           </div>
                         ))}
                       </div>

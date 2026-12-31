@@ -942,7 +942,7 @@ export default function SimulacoesPage() {
                   value={examSearch}
                   onChange={(event) => setExamSearch(event.target.value)}
                   placeholder="Buscar prova, cargo ou instituição..."
-                  className="h-10 flex-1 bg-transparent text-sm dark:text-slate-100"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm dark:text-slate-100"
                 />
               </div>
               <div className="max-h-44 space-y-1 overflow-auto rounded-lg border border-slate-200 p-2 dark:border-slate-800">
@@ -959,9 +959,10 @@ export default function SimulacoesPage() {
                         onChange={() => toggleExam(exam.id)}
                         className="h-4 w-4 accent-blue-600"
                       />
-                      <span className="flex-1 truncate text-slate-700 dark:text-slate-200">
-                        {exam.title} <span className="text-slate-400">({exam.question_count})</span>
+                      <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">
+                        {exam.title}
                       </span>
+                      <span className="shrink-0 text-slate-400">({exam.question_count})</span>
                     </label>
                   );
                 })}

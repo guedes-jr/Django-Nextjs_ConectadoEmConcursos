@@ -22,7 +22,7 @@ export function PublicNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-5">
         <Link href="/" className="flex items-center gap-2">
           <Image
             src="/landing/logo.png"
@@ -31,12 +31,12 @@ export function PublicNav() {
             height={34}
             className="rounded-lg"
           />
-          <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+          <span className="whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             Conectado em Concursos
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300 md:flex">
+        <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -50,7 +50,7 @@ export function PublicNav() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/login"
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -65,7 +65,7 @@ export function PublicNav() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -78,7 +78,7 @@ export function PublicNav() {
       </div>
 
       {open && (
-        <nav className="border-t border-slate-100 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-950 md:hidden">
+        <nav className="border-t border-slate-100 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
           <div className="flex flex-col gap-1 text-sm font-medium text-slate-700 dark:text-slate-200">
             {links.map((link) => (
               <Link
@@ -105,7 +105,7 @@ export function PublicFooter() {
     <footer className="border-t border-slate-200 bg-white px-5 py-10 dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400 sm:flex-row">
         <p>© 2026 Conectado em Concursos. Todos os direitos reservados.</p>
-        <nav className="flex flex-wrap items-center gap-5">
+        <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&_a]:py-1.5">
           <Link href="/" className="transition hover:text-blue-600 dark:hover:text-blue-400">Início</Link>
           <Link href="/questoes" className="transition hover:text-blue-600 dark:hover:text-blue-400">Questões</Link>
           <Link href="/raio-x" className="transition hover:text-blue-600 dark:hover:text-blue-400">Raio-X das bancas</Link>

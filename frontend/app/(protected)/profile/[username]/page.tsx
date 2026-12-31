@@ -117,7 +117,7 @@ export default function UserProfilePage() {
                   {getInitials(profile.name)}
                 </span>
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 max-w-full">
                 <h1 className="truncate text-xl font-bold text-slate-900 dark:text-slate-100">
                   {profile.name}
                 </h1>

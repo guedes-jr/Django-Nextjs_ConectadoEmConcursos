@@ -218,7 +218,7 @@ export default function AdminContentPage() {
                 flash(
                   result.status === "running"
                     ? `Execução #${result.id} iniciada.`
-                    : `Prova convertida: ${created} questão${created === 1 ? "" : "ões"} na fila de aprovação.`,
+                    : `Prova convertida: ${created} ${created === 1 ? "questão" : "questões"} na fila de aprovação.`,
                 );
                 void loadTab();
               }}

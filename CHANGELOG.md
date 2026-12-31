@@ -6,6 +6,7 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Responsividade: nenhuma tela passa mais da largura do aparelho, campos não ampliam a página no iPhone e o botão de tema fica no menu em celulares e tablets.
 - Minha assinatura (`/assinatura`): troca de plano, cancelamento, reembolso em 7 dias, cartão salvo e histórico de pagamentos.
 - Botão "Assinar agora" no topo para quem está no plano grátis.
 - Questões sempre na fonte Inter, mesmo quando o texto colado traz outra fonte.

@@ -284,7 +284,7 @@ export default function NotebooksPage() {
                           <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{notebook.title}</p>
                         )}
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {notebook.question_ids.length} questão{notebook.question_ids.length === 1 ? "" : "ões"} · criado em{" "}
+                          {notebook.question_ids.length} {notebook.question_ids.length === 1 ? "questão" : "questões"} · criado em{" "}
                           {formatDate(notebook.created_at)}
                         </p>
                       </div>

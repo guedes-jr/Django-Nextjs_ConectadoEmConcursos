@@ -28,7 +28,7 @@ function message(error: unknown, fallback: string) {
   return data && typeof data === "object" ? Object.entries(data).map(([key, value]) => `${key === "detail" ? "" : `${key}: `}${Array.isArray(value) ? value.join(" ") : value}`).join(" · ") || fallback : fallback;
 }
 function FilterSelect({id, label, value, options, onChange}: {id: string; label: string; value: string; options: [string, string][]; onChange: (value: string) => void}) {
-  return <div className="min-w-0 space-y-2"><Label htmlFor={id}>{label}</Label><Select value={value || "all"} onValueChange={next => onChange(next === "all" ? "" : next)}><SelectTrigger id={id} className="w-full xl:w-44"><SelectValue /></SelectTrigger><SelectContent>{options.map(([key, text]) => <SelectItem key={key} value={key}>{text}</SelectItem>)}</SelectContent></Select></div>;
+  return <div className="min-w-0 space-y-2"><Label htmlFor={id}>{label}</Label><Select value={value || "all"} onValueChange={next => onChange(next === "all" ? "" : next)}><SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{options.map(([key, text]) => <SelectItem key={key} value={key}>{text}</SelectItem>)}</SelectContent></Select></div>;
 }
 
 export default function AdminSubscriptionsPage() {
@@ -121,7 +121,7 @@ export default function AdminSubscriptionsPage() {
     </div></section>
     <Refunds />
     <FilterBar active={hasFilters} onClear={clear}>
-      <div className="min-w-0 space-y-2 xl:min-w-64 xl:flex-1"><Label htmlFor="subscription-search">Buscar assinaturas</Label><div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="subscription-search" value={filters.search} onChange={event => change("search", event.target.value)} placeholder="Nome, usuário ou e-mail" className="pl-9" /></div></div>
+      <div className="min-w-0 space-y-2"><Label htmlFor="subscription-search">Buscar assinaturas</Label><div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input id="subscription-search" value={filters.search} onChange={event => change("search", event.target.value)} placeholder="Nome, usuário ou e-mail" className="pl-9" /></div></div>
       <FilterSelect id="subscription-status" label="Status" value={filters.status} options={statuses} onChange={value => change("status", value)} />
       <FilterSelect id="subscription-plan" label="Plano" value={filters.plan} options={[["all", "Todos os planos"], ...plans.map(plan => [plan.slug, plan.name] as [string, string]), ...(filters.plan && !plans.some(plan => plan.slug === filters.plan) ? [[filters.plan, filters.plan] as [string, string]] : [])]} onChange={value => change("plan", value)} />
       <FilterSelect id="subscription-cycle" label="Ciclo" value={filters.cycle} options={[["all", "Todos os ciclos"], ...Object.entries(cycleLabel)]} onChange={value => change("cycle", value)} />

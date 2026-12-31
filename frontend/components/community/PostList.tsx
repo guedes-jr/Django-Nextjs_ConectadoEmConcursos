@@ -154,7 +154,7 @@ export default function PostList({
               {post.title && (
                 <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-slate-100">{post.title}</h3>
               )}
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{post.content}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-600 dark:text-slate-300">{post.content}</p>
 
               <footer className="mt-4 flex items-center gap-3">
                 <button
