@@ -5,6 +5,12 @@ map $http_upgrade $conectado_connection_upgrade {
     '' close;
 }
 
+# Na manutenção, só páginas abertas no navegador recebem a tela; API e arquivos recebem texto.
+map "$request_method:$request_uri" $conectado_maintenance_text {
+    default 1;
+    "~^(GET|HEAD):/(?!(api|ws|static|media|_next)/)" 0;
+}
+
 server {
     listen 80;
     server_name conectadoemconcursos.com;
@@ -23,10 +29,15 @@ server {
     if (-f /srv/conectado/maintenance) { return 503; }
     error_page 503 =503 @maintenance;
     location @maintenance {
+        root /srv/conectado/current/deploy/nginx;
         default_type text/plain;
+        charset utf-8;
         add_header Retry-After 120 always;
         add_header Cache-Control "no-store" always;
-        return 503 "Atualização em andamento. Tente novamente em alguns minutos.\n";
+        if ($conectado_maintenance_text) {
+            return 503 "Atualização em andamento. Tente novamente em alguns minutos.\n";
+        }
+        try_files /manutencao.html =503;
     }
 
     location /api/ {

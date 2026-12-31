@@ -290,32 +290,15 @@ export default function LandingPage() {
         )}
       </header>
 
-      <section id="inicio" className="hero-reference relative isolate min-h-[680px] overflow-hidden px-5 pb-10 pt-24 text-white sm:min-h-[740px] lg:min-h-[780px] lg:px-8 lg:pb-0 lg:pt-20">
+      <section id="inicio" className="hero-reference relative isolate flex items-center overflow-hidden pb-10 pt-[6.5rem] text-white">
         <div className="landing-hero-reference-overlay absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1fr_.82fr]">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-5 lg:px-8 md:grid-cols-[1.2fr_.8fr] lg:gap-12 lg:grid-cols-[1fr_.82fr]">
           <div className="max-w-2xl">
-            <div className="mb-5 flex items-center gap-3">
-              <Image
-                src="/landing/logo.png"
-                alt="Conectado em Concursos"
-                width={58}
-                height={58}
-                className="rounded-xl"
-              />
-              <div>
-                <p className="text-xl font-extrabold leading-tight">
-                  Conectado em Concursos
-                </p>
-                <p className="text-sm text-white/75">
-                  Plataforma #1 para concursos em Sergipe
-                </p>
-              </div>
-            </div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#152342] px-3 py-1.5 text-xs font-bold text-white">
               <Sparkles size={14} className="text-amber-400" /> Seja o
               concurseiro Nº1 dos Concursos
             </div>
-            <h1 className="text-[clamp(2.25rem,10vw,4.5rem)] font-extrabold leading-[1.05] tracking-tight">
+            <h1 className="text-[clamp(2.25rem,10vw,4.5rem)] md:text-[clamp(2.5rem,4.6vw,4.15rem)] font-extrabold leading-[1.05] tracking-tight">
               Sua aprovação em{" "}
               <span className="text-amber-400">concursos públicos</span> começa
               aqui.
@@ -351,14 +334,15 @@ export default function LandingPage() {
               </span>
             </div>
           </div>
-          <div className="relative mx-auto hidden w-full max-w-md self-end sm:block">
+          <div className="hidden md:block">
             <Image
-              src="/landing/modelo.png"
+              src="/landing/aprovada.webp"
               alt="Estudante aprovada usando Conectado em Concursos"
-              width={832}
-              height={1250}
+              width={940}
+              height={1233}
+              sizes="(min-width: 1024px) 560px, 40vw"
               priority
-              className="relative mx-auto max-h-[620px] w-auto object-contain object-bottom drop-shadow-2xl"
+              className="mx-auto h-auto max-h-[72vh] w-auto max-w-full object-contain drop-shadow-2xl"
             />
           </div>
         </div>

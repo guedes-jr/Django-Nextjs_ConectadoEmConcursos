@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Tela de atualização em andamento com um robô animado, que volta ao site sozinha quando termina.
+- Página inicial: texto e foto centralizados na altura da tela, foto maior em monitores grandes e sem a logo repetida.
 - Responsividade: nenhuma tela passa mais da largura do aparelho, campos não ampliam a página no iPhone e o botão de tema fica no menu em celulares e tablets.
 - Minha assinatura (`/assinatura`): troca de plano, cancelamento, reembolso em 7 dias, cartão salvo e histórico de pagamentos.
 - Botão "Assinar agora" no topo para quem está no plano grátis.

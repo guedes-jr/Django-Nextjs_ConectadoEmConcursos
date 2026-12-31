@@ -58,6 +58,11 @@ e ambientes usados no build/checks.
 
 ## Atualização em janela de manutenção
 
+Quem abre o site nesse intervalo vê `deploy/nginx/manutencao.html`, servida pelo
+nginx com status 503. O arquivo é autônomo (estilo, desenho e logo embutidos), pois
+nada mais do site responde nessa hora. Ele consulta `/api/ready/` e recarrega
+sozinho. Mudanças no arquivo valem a partir da atualização seguinte à publicação.
+
 No computador local, `make deploy-plan` apenas descreve as etapas. Não acessa o
 servidor, Git remoto, banco, Redis ou serviços. No servidor já provisionado, o
 operador executa a implantação com `./scripts/update.sh` (ou `--apply`).
