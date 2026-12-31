@@ -36,7 +36,7 @@ def providers():
     efi, extra, asaas, stripe = configuration.current(), configuration.efi_pix(), configuration.asaas(), configuration.stripe()
     expiry = pix.certificate_expiry(extra["certificate"])
     data = {
-        "efi": {"sandbox": efi["sandbox"], "pix_key": extra["pix_key"], "has_certificate": bool(extra["certificate"]),
+        "efi": {"sandbox": efi["sandbox"], "pix_key": extra["pix_key"], "payee_code": extra["payee_code"], "has_certificate": bool(extra["certificate"]),
                 "certificate_expires": expiry.isoformat() if expiry else None},
         "asaas": {"sandbox": asaas["sandbox"], "pix_key": asaas["pix_key"], "source": asaas["source"],
                   "has_api_key": bool(asaas["api_key"]), "has_webhook_token": bool(asaas["webhook_token"])},
@@ -47,6 +47,7 @@ def providers():
 
 
 class EfiInput(serializers.Serializer):
+    payee_code = serializers.RegexField(r"^[A-Za-z0-9]{16,64}$", required=False, allow_blank=True, error_messages={"invalid": "Copie o identificador de conta do painel da Efí, em API > Introdução."})
     pix_key = serializers.CharField(max_length=77, allow_blank=True)
     certificate = serializers.CharField(max_length=90000, required=False)
     certificate_password = serializers.CharField(max_length=256, required=False, allow_blank=True, trim_whitespace=False)
@@ -90,6 +91,7 @@ def provider_detail(request, gateway):
         row = editable_row()
         if gateway == "efi":
             row.efi_pix_key = data["pix_key"].strip()
+            row.efi_payee_code = data.get("payee_code", row.efi_payee_code)
             if data.get("certificate"):
                 try:
                     content = base64.b64decode(data["certificate"], validate=True)

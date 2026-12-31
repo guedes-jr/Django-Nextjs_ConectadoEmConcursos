@@ -6,7 +6,7 @@ export const gatewayNames: Record<Gateway, string> = { efi: "Efí", asaas: "Asaa
 export type SalesConfig = { source: string; gateway: Gateway; enabled: boolean; sandbox: boolean; notification_url: string; has_client_id: boolean; has_client_secret: boolean };
 type Shared = { sandbox: boolean; pix_missing: string[] };
 export type Providers = {
-  efi: Shared & { pix_key: string; has_certificate: boolean; certificate_expires: string | null };
+  efi: Shared & { pix_key: string; payee_code: string; has_certificate: boolean; certificate_expires: string | null };
   asaas: Shared & { pix_key: string; source: string; has_api_key: boolean; has_webhook_token: boolean };
   stripe: Shared & { source: string; has_secret_key: boolean; has_webhook_secret: boolean };
 };

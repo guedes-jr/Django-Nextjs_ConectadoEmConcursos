@@ -72,9 +72,9 @@ class EfiBillingTests(TestCase):
         self.assertEqual(PaymentEvent.objects.get().paid_at.hour, 12)  # notification timezone → UTC
         self.assertEqual(PaymentEvent.objects.get().payload, {})
 
-    def test_approved_or_manual_settlement_does_not_activate(self):
+    def test_waiting_or_manual_settlement_does_not_activate(self):
         attempt = self.attempt(session_id="1234", status="open")
-        for state in ["approved", "waiting", "settled"]:
+        for state in ["waiting", "identified", "settled"]:
             self.assertEqual(self.notify(attempt, state).status_code, 200)
             self.assertEqual(Subscription.objects.get(user=self.user).plan.slug, "gratis")
             self.assertFalse(PaymentEvent.objects.exists())

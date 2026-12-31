@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import { Accent, BillingCycle, Plan } from "@/types/plans";
 import { FAQS } from "@/lib/mocks/faqs";
+import { getCheckout } from "@/lib/checkout";
 import { cancelSubscription, expireCheckout, getSubscription, listPlans, selectPlan, startTrial, Subscription } from "@/lib/plans";
 import BillingToggle from "@/components/plans/BillingToggle";
 import PlanCard from "@/components/plans/PlanCard";
@@ -18,6 +20,7 @@ function errorMessage(error: unknown) {
 }
 
 export default function PlansPage() {
+  const router = useRouter();
   const [cycle, setCycle] = useState<BillingCycle>("mensal");
   const [plans, setPlans] = useState<Plan[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -50,15 +53,20 @@ export default function PlansPage() {
     setLoadingPlan(plan.key);
     setMessage(null);
     try {
+      const paid = plans.some((item) => item.key === plan.key && item.price[selectedCycle] > 0);
+      if (paid && (await getCheckout().catch(() => null))?.native) {
+        router.push(`/plans/pagamento?plano=${plan.key}&ciclo=${selectedCycle}`);
+        return;
+      }
       const result = await selectPlan(plan.key, selectedCycle);
       setSubscription(result.subscription);
       setMessage(result.detail ?? "Plano atualizado com sucesso.");
       if (result.checkout_url) {
         const url = new URL(result.checkout_url);
         const allowed = result.checkout_gateway === "efi"
-          ? ["pagamento.sejaefi.com.br", "pagamento.gerencianet.com.br", "pagamento.efipay.com.br"]
+          ? [".sejaefi.com.br", ".gerencianet.com.br", ".efipay.com.br"]
           : result.checkout_gateway === "asaas" ? ["asaas.com", "sandbox.asaas.com"] : ["checkout.stripe.com"];
-        if (url.protocol === "https:" && allowed.includes(url.hostname) && !url.username && !url.password && (!url.port || url.port === "443")) window.location.assign(url.href);
+        if (url.protocol === "https:" && allowed.some((host) => host.startsWith(".") ? url.hostname.endsWith(host) : url.hostname === host) && !url.username && !url.password && (!url.port || url.port === "443")) window.location.assign(url.href);
         else setMessage("Endereço de checkout inválido. Contate o suporte.");
       }
     } catch (error) {
@@ -138,7 +146,7 @@ export default function PlansPage() {
           {subscription?.cancel_at_period_end && <p className="mt-2 text-slate-600 dark:text-slate-300">A renovação automática foi cancelada.</p>}
           {subscription?.gateway === "asaas" && <p className="mt-2">Renovação por Pix ou cartão de crédito, sem débito automático.</p>}
           {subscription?.asaas_pending && <button type="button" disabled={busy} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white" onClick={() => void choose({key: subscription.plan.slug as Plan["key"]}, subscription.cycle)}>Pagar renovação pelo Asaas</button>}
-          {subscription?.gateway === "efi" && <p className="mt-2">Pagamento por Pix, boleto ou cartão na Efí. Sem renovação automática: ao terminar o período, faça uma nova compra.</p>}
+          {subscription?.gateway === "efi" && <p className="mt-2">Pagamento por Pix, boleto ou cartão. Sem renovação automática: ao terminar o período, faça uma nova compra.</p>}
           {subscription?.can_renew && <button type="button" disabled={busy} className="mt-3 min-h-11 rounded-lg bg-blue-600 px-4 font-semibold !text-white disabled:opacity-50" onClick={() => void choose({ key: subscription.plan.slug as Plan["key"] }, subscription.cycle)}>Renovar agora e somar ao período atual</button>}
           {subscription?.provider_status === "past_due" && <p className="mt-2">A renovação está com pagamento pendente.</p>}
           <div className="mt-4 flex flex-wrap gap-4">
@@ -155,9 +163,7 @@ export default function PlansPage() {
         <div className="mx-auto mt-10 max-w-3xl rounded-2xl bg-white px-6 py-5 text-center text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900/60 dark:text-slate-200 dark:ring-slate-800">
           Escolha entre <span className="font-semibold">cobrança mensal</span>,{" "}
           <span className="font-semibold">semestral</span> com desconto ou{" "}
-          <span className="font-semibold">anual</span> com desconto maior. Você
-          pode cancelar sua assinatura a qualquer momento e continuar usando até
-          o final do período já pago.
+          <span className="font-semibold">anual</span> com desconto maior. O plano não renova sozinho: seu acesso continua até o fim do período pago.
         </div>
 
         <div className="mt-14 text-center">

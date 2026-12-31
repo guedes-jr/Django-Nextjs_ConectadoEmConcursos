@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     from apps.questions.models import Question
 
     call_command("migrate", verbosity=0, interactive=False)
-    for name, staff, superuser in [("student", False, False), ("subscriber", False, False), ("limited", True, False), ("admin", True, True)]:
+    for name, staff, superuser in [("student", False, False), ("subscriber", False, False), ("limited", True, False), ("admin", True, True), ("payer", False, False)]:
         user = get_user_model().objects.create_user(name, email=f"{name}@example.test", password="E2e-only!Password-482", is_staff=staff, is_superuser=superuser)
         EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         if staff:
@@ -66,6 +66,27 @@ with tempfile.TemporaryDirectory(prefix="conectado-e2e-") as temporary:
     asaas.call = lambda config, method, path, **kwargs: (
         {"id": "synthetic-qr", "payload": "00020101021226830014BR.GOV.BCB.PIX2561qrcodespix.example.test/v2/41e0badf5204000053039865802BR6304E62B"} if method == "POST"
         else {"data": [{"pixQrCodeId": "synthetic-qr", "status": "RECEIVED", "value": 1249.90}]})
+    # Synthetic Efí: Pix is confirmed on the fourth lookup; cards are approved at once, except the refused token.
+    from apps.billing import efi_gateway
+    charges = {}
+
+    def efi(method, path, *, data=None, attempt=None):
+        if method == "POST":
+            number = 5000 + len(charges)
+            charge = {"charge_id": number, "total": data["items"][0]["value"], "status": "waiting", "looks": 0}
+            if path == "charge/card":
+                refused = data["payment_token"].startswith("dead")
+                charge |= {"status": "unpaid", "refusal": {"reason": "Cartão sem limite."}} if refused else {"status": "approved"}
+            else:
+                charge |= {"pix": {"qrcode": "00020101021226830014BR.GOV.BCB.PIX2561qrcodespix.example.test/v2/41e0badf5204000053039865802BR6304E62B"},
+                           "barcode": "00000.00000 00000.000000 00000.000000 0 00000000000000", "pdf": {"charge": "https://download.sejaefi.com.br/a.pdf"}}
+            charges[str(number)] = {**charge, "custom_id": data["metadata"]["custom_id"]}
+            return charge
+        charge = charges[path.split("/")[1]]
+        if method == "PUT":
+            charge["status"] = "canceled"
+        return charge
+    efi_gateway.request = efi
     try:
         call_command("runserver", "127.0.0.1:8100", use_reloader=False, verbosity=0)
     finally:

@@ -4,22 +4,22 @@ export const FAQS: FAQ[] = [
   {
     question: "Quais as formas de pagamento?",
     answer:
-      "Você pode pagar com cartão de crédito. Podemos adicionar Pix e boleto futuramente.",
+      "Você pode pagar com Pix, cartão de crédito ou boleto.",
   },
   {
     question: "Como cancelar minha assinatura?",
     answer:
-      "Você pode cancelar a qualquer momento. Após o cancelamento, mantém acesso até o fim do período já pago.",
+      "Não é preciso cancelar: o plano não renova sozinho. Seu acesso continua até o fim do período já pago.",
   },
   {
     question: "Como ocorre a renovação da assinatura?",
     answer:
-      "A renovação é automática ao final do período escolhido. Você pode desativar antes da próxima cobrança.",
+      "A renovação não é automática. Avisamos nos últimos cinco dias, e você confirma um novo pagamento se quiser continuar. O novo período é somado ao atual.",
   },
   {
     question: "Posso usar dois cartões para assinar?",
     answer:
-      "No momento não. A assinatura é cobrada em um único cartão por ciclo.",
+      "No momento não. Cada pagamento usa um único cartão.",
   },
   {
     question: "Como migrar entre os planos?",

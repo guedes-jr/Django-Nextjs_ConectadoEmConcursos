@@ -57,7 +57,8 @@ def apply_prepaid(attempt, state, *, paid_at=None):
         attempt.refresh_from_db()
         sub = Subscription.objects.filter(user_id=attempt.user_id).first()
         invoice = f"{provider}:{'sandbox' if attempt.sandbox else 'live'}:{attempt.price_id}:{attempt.session_id}"
-        if state == "paid":
+        # "approved" só existe no cartão: o banco autorizou e o crédito cai depois. O aluno já pode estudar.
+        if state in {"paid", "approved"}:
             # A stale paid event must never undo a recorded reversal.
             if PaymentEvent.objects.filter(event_id=invoice + ":reversed").exists():
                 return
@@ -89,8 +90,8 @@ def apply_prepaid(attempt, state, *, paid_at=None):
                 log(action=f"billing.{provider}_payment_confirmed", resource_type="billing_checkout", resource_id=attempt.pk,
                     after={"amount_minor": attempt.amount_minor, "sandbox": attempt.sandbox, "requires_reconciliation": overlap})
             attempt.status = "complete"
-            attempt.checkout_url = ""
-        elif state in {"refunded", "contested"}:
+            attempt.checkout_url, attempt.details = "", {}
+        elif state in {"refunded", "contested"} or (attempt.status == "complete" and state in {"unpaid", "canceled"}):
             PaymentEvent.objects.get_or_create(event_id=invoice + ":reversed", defaults={
                 "type": PaymentEvent.Type.CANCELED, "user_id": attempt.user_id, "subscription": sub})
             if sub and sub.gateway == provider and sub.checkout_id == str(attempt.pk):
@@ -102,11 +103,11 @@ def apply_prepaid(attempt, state, *, paid_at=None):
             log(action=f"billing.{provider}_payment_reversed", resource_type="billing_checkout", resource_id=attempt.pk, after={"status": state})
         elif attempt.status != "complete":
             if state in TERMINAL:
-                attempt.status, attempt.checkout_url = "expired", ""
-            elif state in {"waiting", "approved", "identified", "in_analysis", "settled"}:
-                # approved/settled are not confirmation of money received.
+                attempt.status, attempt.checkout_url, attempt.details = "expired", "", {}
+            elif state in {"waiting", "identified", "in_analysis", "settled"}:
+                # settled is a manual mark, not confirmation of money received.
                 attempt.status = "processing"
-        attempt.save(update_fields=["status", "checkout_url"])
+        attempt.save(update_fields=["status", "checkout_url", "details"])
 
 
 def release(attempt, *, reason=None):
@@ -145,7 +146,8 @@ def renewable(sub):
                 and now < sub.current_period_end <= now + RENEWAL_WINDOW)
 
 
-def select_plan(user, plan, cycle, minor):
+def prepare(user, plan, cycle, minor, method=""):
+    """Tentativa de compra única por aluno. Devolve (tentativa, se é nova, endereço dos avisos)."""
     config = gateway.configuration()
     if not config["enabled"]:
         raise GatewayUnavailable("Novas cobranças estão desativadas.")
@@ -170,8 +172,13 @@ def select_plan(user, plan, cycle, minor):
         else:
             attempt = BillingCheckout.objects.create(user=user, plan=plan, cycle=cycle, amount_minor=minor,
                 gateway="efi", sandbox=config["sandbox"], price_id=gateway.fingerprint(config),
-                renewal_for=sub.current_period_end if active else None)
+                renewal_for=sub.current_period_end if active else None, method=method)
             created = True
+    return attempt, created, url
+
+
+def select_plan(user, plan, cycle, minor):
+    attempt, created, url = prepare(user, plan, cycle, minor)
     if not created:
         refresh(attempt)
         return Subscription.objects.filter(user=user).first(), attempt

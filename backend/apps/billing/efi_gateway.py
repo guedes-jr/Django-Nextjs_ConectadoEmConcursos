@@ -8,7 +8,8 @@ from rest_framework.exceptions import ValidationError
 from .configuration import current
 from .stripe_gateway import ChargeRefused, GatewayUnavailable
 
-PAYMENT_HOSTS = {"pagamento.sejaefi.com.br", "pagamento.gerencianet.com.br", "pagamento.efipay.com.br"}  # igual em PlansPage.tsx
+# A Efí troca o subdomínio sem avisar; os domínios são dela.
+EFI_DOMAINS = (".sejaefi.com.br", ".gerencianet.com.br", ".efipay.com.br")  # igual em PlansPage.tsx
 
 
 def fingerprint(config):
@@ -28,7 +29,7 @@ def valid_url(value):
         port = url.port
     except (ValueError, TypeError):
         return False
-    return (url.scheme == "https" and url.hostname in PAYMENT_HOSTS and not url.username
+    return (url.scheme == "https" and (url.hostname or "").endswith(EFI_DOMAINS) and not url.username
             and not url.password and port in (None, 443))
 
 
@@ -47,7 +48,7 @@ def refusal(response, stage):
         return reason
     if not isinstance(data, dict):
         return reason
-    detail = data.get("error_description")
+    detail = data.get("error_description") or data.get("detail")
     if isinstance(detail, dict):
         reason["field"], detail = str(detail.get("property", ""))[:120], detail.get("message")
     reason |= {"code": str(data.get("code", ""))[:40], "error": str(data.get("error", ""))[:80], "message": str(detail or "")[:240]}
@@ -62,7 +63,7 @@ def _http(method, url, **kwargs):
     stage = "autenticação" if url.endswith("/authorize") else "cobrança"
     try:
         response = requests.request(method, url, timeout=(5, 20), allow_redirects=False, **kwargs)
-        if response.status_code in (400, 401, 403, 404, 422, 429):
+        if response.status_code in (400, 401, 403, 404, 409, 422, 429):
             raise ChargeRefused(refusal(response, stage))
         if not 200 <= response.status_code < 300:
             raise GatewayUnavailable("Não foi possível consultar a Efí. Verifique a configuração ou tente novamente.")
@@ -98,6 +99,8 @@ def request(method, path, *, data=None, attempt=None):
     except GatewayUnavailable as exc:  # Falhou antes de enviar o pedido.
         raise ChargeRefused({"stage": "autenticação", "error": "resposta inválida ou indisponível"}) from exc
     result = _http(method, base + "/v1/" + path, json=data, headers={"Authorization": "Bearer " + token})
+    if "code" not in result and "charge_id" in result:  # charge/card responde sem o envelope.
+        return result
     if result.get("code") not in (200, 201):
         raise GatewayUnavailable()
     return result.get("data")

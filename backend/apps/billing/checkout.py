@@ -35,7 +35,7 @@ def managed(subscription):
                 and subscription.provider_status not in {"canceled", "incomplete_expired"})
 
 
-def select_plan(user, plan, cycle, *, request=None):
+def price_minor(plan, cycle):
     amount = getattr(plan, {"mensal": "monthly_price", "semestral": "semiannual_price", "anual": "annual_price"}[cycle])
     if amount < 0:
         raise ValidationError("Preço de plano inválido.")
@@ -43,6 +43,11 @@ def select_plan(user, plan, cycle, *, request=None):
     # Preço em branco num ciclo significa "não vendido", nunca "gratuito".
     if not minor and (plan.monthly_price or plan.semiannual_price or plan.annual_price):
         raise ValidationError("Este plano não está disponível neste ciclo de cobrança.")
+    return minor
+
+
+def select_plan(user, plan, cycle, *, request=None):
+    minor = price_minor(plan, cycle)
     if minor:
         from .configuration import current
         config = current()

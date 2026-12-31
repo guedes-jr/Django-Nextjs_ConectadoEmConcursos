@@ -132,6 +132,9 @@ class BillingCheckout(models.Model):
     checkout_url = models.URLField(max_length=2048, blank=True, default="")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.CREATING)
     renewal_for = models.DateTimeField(null=True, blank=True)
+    # Pagamento na própria página: forma escolhida e o que o aluno precisa para pagar (código Pix, boleto).
+    method = models.CharField(max_length=8, blank=True, default="", choices=[("pix", "Pix"), ("boleto", "Boleto"), ("card", "Cartão")])
+    details = models.JSONField(default=dict, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -165,6 +168,8 @@ class PaymentConfiguration(models.Model):
     # API Pix da Efí: certificado e chave privada em um único PEM.
     efi_certificate_encrypted = models.TextField(blank=True)
     efi_pix_key = models.CharField(max_length=77, blank=True)
+    # Identificador de conta: público, usado pelo navegador para tokenizar o cartão.
+    efi_payee_code = models.CharField(max_length=64, blank=True)
     # Em branco, Asaas e Stripe usam as variáveis de ambiente.
     asaas_api_key_encrypted = models.TextField(blank=True)
     asaas_webhook_token_encrypted = models.TextField(blank=True)
@@ -174,6 +179,19 @@ class PaymentConfiguration(models.Model):
     stripe_webhook_secret_encrypted = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+
+class SavedCard(models.Model):
+    """Cartão para os próximos pagamentos. Número, validade e CVV nunca chegam ao servidor."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_card")
+    brand = models.CharField(max_length=12)
+    last4 = models.CharField(max_length=4)
+    # Conta e ambiente em que o token vale; ao trocar de conta, ele deixa de servir.
+    account = models.CharField(max_length=64)
+    # Token da Efí e dados do pagador, criptografados.
+    vault_encrypted = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
 
 
 class ReferralProgram(models.Model):

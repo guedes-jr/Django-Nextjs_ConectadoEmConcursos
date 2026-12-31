@@ -6,6 +6,8 @@ uma versão, tag ou publicação.
 
 ## [Unreleased]
 
+- Pagamento dos planos dentro do site por etapas: Pix, boleto e cartão com prévia 3D, verificação do banco (3DS) e cartão salvo por tokenização.
+- Cartão aprovado pela operadora libera o plano na hora; se o pagamento for negado depois, o acesso é retirado.
 - Pagamentos com uma aba por provedor (Efí, Asaas e Stripe), credenciais criptografadas no painel e Pix avulso em cada uma.
 - A tela de assinatura abre mesmo quando a Efí está fora do ar.
 - Compras pela Efí aceitam o endereço de pagamento atual, `pagamento.sejaefi.com.br`, que era recusado.

@@ -28,7 +28,8 @@ def _open(value):
 def efi_pix():
     """API Pix da Efí: mesmas credenciais da aplicação, mais certificado e chave Pix."""
     row = PaymentConfiguration.objects.filter(pk=1).first()
-    return {"certificate": _open(row.efi_certificate_encrypted) if row else "", "pix_key": row.efi_pix_key if row else ""}
+    return {"certificate": _open(row.efi_certificate_encrypted) if row else "", "pix_key": row.efi_pix_key if row else "",
+            "payee_code": row.efi_payee_code if row else ""}
 
 
 def asaas():

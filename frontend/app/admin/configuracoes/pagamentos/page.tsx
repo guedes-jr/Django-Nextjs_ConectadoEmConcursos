@@ -21,7 +21,7 @@ export default function PaymentSettingsPage() {
   const [sales, setSales] = useState<SalesConfig | null>(null);
   const [providers, setProviders] = useState<Providers | null>(null);
   const [choice, setChoice] = useState<{ gateway: Gateway; enabled: boolean }>({ gateway: "efi", enabled: false });
-  const [efi, setEfi] = useState({ sandbox: true, notification_url: "", client_id: "", client_secret: "", pix_key: "", password: "" });
+  const [efi, setEfi] = useState({ sandbox: true, notification_url: "", client_id: "", client_secret: "", pix_key: "", payee_code: "", password: "" });
   const [certificate, setCertificate] = useState<File | null>(null);
   const [asaas, setAsaas] = useState({ sandbox: false, pix_key: "", api_key: "", webhook_token: "" });
   const [stripe, setStripe] = useState({ secret_key: "", webhook_secret: "" });
@@ -41,7 +41,7 @@ export default function PaymentSettingsPage() {
   useEffect(() => {
     Promise.all([payments.sales(), payments.providers()]).then(([saved, list]) => {
       showSales(saved); showProviders(list); setTab(saved.gateway);
-      setEfi({ sandbox: saved.sandbox, notification_url: saved.notification_url, client_id: "", client_secret: "", pix_key: list.efi.pix_key, password: "" });
+      setEfi({ sandbox: saved.sandbox, notification_url: saved.notification_url, client_id: "", client_secret: "", pix_key: list.efi.pix_key, payee_code: list.efi.payee_code, password: "" });
     }).catch((reason) => setError(adminError(reason, "Não foi possível carregar as integrações de pagamento.")));
   }, []);
 
@@ -56,7 +56,7 @@ export default function PaymentSettingsPage() {
 
   const saveSales = async () => { showSales(await payments.saveSales({ ...saved(), ...choice })); return choice.enabled ? `Novas compras habilitadas pela ${gatewayNames[choice.gateway]}.` : "Novas compras desativadas."; };
   const saveEfi = async () => {
-    const pix = { pix_key: efi.pix_key.trim(), ...(certificate ? { certificate: await readBase64(certificate), certificate_password: efi.password } : {}) };
+    const pix = { pix_key: efi.pix_key.trim(), payee_code: efi.payee_code.trim(), ...(certificate ? { certificate: await readBase64(certificate), certificate_password: efi.password } : {}) };
     const data = await payments.saveSales({ ...saved(), sandbox: efi.sandbox, notification_url: efi.notification_url, ...filled({ client_id: efi.client_id, client_secret: efi.client_secret }) });
     setSales(data); setEfi((value) => ({ ...value, client_id: "", client_secret: "", notification_url: data.notification_url }));
     setProviders(await payments.saveProvider("efi", pix));
@@ -97,6 +97,7 @@ export default function PaymentSettingsPage() {
           <SecretField label="Client ID" saved={sales.has_client_id} value={efi.client_id} onChange={(client_id) => setEfi({ ...efi, client_id })} />
           <SecretField label="Client Secret" saved={sales.has_client_secret} value={efi.client_secret} maxLength={1024} onChange={(client_secret) => setEfi({ ...efi, client_secret })} />
           <Field label="URL pública de notificação" type="url" maxLength={600} value={efi.notification_url} onChange={(event) => setEfi({ ...efi, notification_url: event.target.value })} placeholder="https://seu-dominio/api/billing/efi/notifications/" hint="Usada na venda dos planos. Termina em /api/billing/efi/notifications/." />
+          <Field label="Identificador de conta (cartão no site)" maxLength={64} value={efi.payee_code} onChange={(event) => setEfi({ ...efi, payee_code: event.target.value })} hint="Na Efí, em API > Introdução. Sem ele, o cartão é pago na página da Efí." />
           <fieldset className="min-w-0 space-y-4 rounded-lg border p-4"><legend className="px-2 text-sm font-semibold">Para o Pix avulso</legend>
             <p className={small}>No painel da Efí, habilite a API Pix na aplicação (escopos cob.read e cob.write) e gere um certificado do mesmo ambiente.</p>
             <Field label="Chave Pix da conta Efí" maxLength={77} value={efi.pix_key} onChange={(event) => setEfi({ ...efi, pix_key: event.target.value })} />
